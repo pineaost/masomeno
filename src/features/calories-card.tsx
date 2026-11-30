@@ -42,10 +42,8 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
       <div className="calories-content">
         <div className="calories-top">
           <h2 id="calories-title"><span className="flame-icon"><Flame size={19} aria-hidden /></span>{t(historical ? 'dayTitle' : 'title')}</h2>
-          {day && <div className="calories-date">
-            <DiaryCalendar date={day.date} today={day.today} onSelect={(date) =>
-              router.push(homePath + (date === day.today ? '' : `?fecha=${date}`), { scroll: false })} />
-            {historical && <Link className="text-link" href={homePath} scroll={false}>{home('backToday')}</Link>}
+          {historical && <div className="calories-date">
+            <Link className="text-link" href={homePath} scroll={false}>{home('backToday')}</Link>
           </div>}
           {ready && <span className="estimate"><span className="estimate-mark" aria-hidden>≈</span>{t('estimate')}</span>}
         </div>
@@ -88,6 +86,10 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
         {live && <div className="calories-actions">
           {ready && log && <LogMealButton key={day?.date} locale={locale} log={log} day={day?.date} />}
           <Link className="button secondary" href={diary} prefetch={false}>{home('seeMeals')}</Link>
+          {day && <div className="calories-date">
+            <DiaryCalendar date={day.date} today={day.today} onSelect={(date) =>
+              router.push(homePath + (date === day.today ? '' : `?fecha=${date}`), { scroll: false })} />
+          </div>}
         </div>}
       </div>
       {editingGoal && <RecordDialog title={food('goal')} save={setCalorieGoal.bind(null, locale)} close={() => setEditingGoal(false)}>
