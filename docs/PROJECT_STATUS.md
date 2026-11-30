@@ -1,8 +1,12 @@
 # Estado de MASOMENO
 
-**Confirmación de preparaciones y diálogo de borrado compacto implementados en local.**
+**Consulta por fecha, medidas domésticas, repetición editable y peso inicial implementados en local.**
 
 ## Estado funcional
+
+- Hoy consulta otros días con el calendario de Comidas y muestra el objetivo vigente en la fecha elegida. Los campos de fecha de Registro, Evolución, Gym y Perfil usan el mismo selector. En Evolución, el lápiz edita el primer pesaje y la variación acumulada compara ese dato con el último pesaje.
+- Biblioteca incorpora cuatro empanadas al horno estimadas y medidas domésticas para arroz cocido, langostinos, bebidas y cortes. Los registros anteriores conservan la equivalencia archivada.
+- Repetir permite personalizar los ingredientes de las recetas y preparaciones recuperadas con su nombre y cantidades. Los ingredientes históricos conservan su referencia nutricional y los nuevos usan la referencia actual. Los alimentos individuales y los registros antiguos siguen permitiendo repetir y ajustar la cantidad.
 
 - Mi heladera indica cuántas recetas se pueden preparar y enlaza al Recetario con esas coincidencias primero. El Recetario explica las sustituciones disponibles y permite abrirlas a voluntad. En móvil los filtros secundarios se despliegan bajo la búsqueda.
 
@@ -33,6 +37,7 @@
 
 ## Verificado
 
+- Fecha, catálogo, repetición y peso inicial. Pasaron TypeScript, ESLint, 63 pruebas y el build. Chrome verificó los recorridos con PostgreSQL local a 1366 y 375 px, y los selectores de fecha se revisaron también a 320 px y en ES, EN e IT.
 - OK y borrado de comidas. En Chrome de escritorio y emulación móvil se confirmaron un bife y una receta por separado, se revisaron cantidades y etiquetas y se guardó el conjunto una sola vez en PostgreSQL local. Cancelar conservó la comida y Eliminar la quitó. La confirmación midió 181 px de alto y el formulario mantuvo sus 690 px en ambos tamaños probados.
 - Registrar comida. En Chrome de escritorio y emulación móvil se comprobó el contraste, la edición compacta y el guardado de una ensalada con atún y un bife como preparaciones separadas. Se verificaron las cantidades, las etiquetas y el historial con PostgreSQL local.
 
@@ -59,6 +64,8 @@
 - Se auditaron las 31 referencias iniciales. Se completaron dos descripciones USDA y se conservaron las cifras originales. [Auditoría](NUTRITION_CATALOG.md#auditoría-de-las-31-referencias-iniciales)
 
 ## Pendiente
+
+- Después de aplicar `20261126090000_repeat_preparations.sql` y sus dependencias, aplicar `20261130100000_food_household_measures.sql` y luego `20261130101000_customize_repeated_preparations.sql`. Ambas migraciones se probaron en PostgreSQL local.
 
 - Para habilitar la repetición estructurada en Supabase remoto queda pendiente aplicar `20261126090000_repeat_preparations.sql` después de las migraciones de alimentación anteriores. La migración se probó en PostgreSQL local.
 

@@ -11,7 +11,8 @@ import { localFormDateTime } from '@/lib/dates';
 import type { WeightMeasurement } from '@/lib/supabase/database';
 import { weightPeriod, weightSummary } from '@/lib/tracking';
 import { displayWeight, type WeightUnit } from '@/lib/units';
-import { deleteWeighIn, saveWeighIn, saveWeightGoal } from './tracking-actions';
+import { deleteWeighIn, saveInitialWeight, saveWeighIn, saveWeightGoal } from './tracking-actions';
+import { DateField } from './diary-calendar';
 
 const periods = [
   { key: 'month', months: 1 }, { key: 'threeMonths', months: 3 },
@@ -37,14 +38,15 @@ export function LiveWeight({ locale, records, goal, timeZone, unit, now }: Props
   const [showHistory, setShowHistory] = useState(false);
   const [newestFirst, setNewestFirst] = useState(true);
   const [removing, setRemoving] = useState(false);
-  const [modal, setModal] = useState<WeightMeasurement | 'new' | 'goal' | null>(null);
+  const [modal, setModal] = useState<WeightMeasurement | 'new' | 'goal' | 'initial' | null>(null);
   const [entryTime, setEntryTime] = useState(now);
   const summary = weightSummary(records);
-  const { points: chart, change } = weightPeriod(records, months, now, timeZone);
+  const { points: chart } = weightPeriod(records, months, now, timeZone);
+  const first = records[0];
+  const formNow = localFormDateTime(entryTime, timeZone);
   const recent = records.slice(-3).reverse();
   const date = (value: string) => format.dateTime(new Date(value), { timeZone, day: 'numeric', month: 'short', year: 'numeric' });
   const dateTime = (value: string) => format.dateTime(new Date(value), { timeZone, dateStyle: 'medium', timeStyle: 'short' });
-  const periodDate = change && date(change.from) === date(change.to) ? dateTime : date;
   const number = (kg: number, signed = false) => format.number(displayWeight(kg, unit), {
     maximumFractionDigits: 2, signDisplay: signed ? 'exceptZero' : 'auto',
   });
@@ -84,17 +86,14 @@ export function LiveWeight({ locale, records, goal, timeZone, unit, now }: Props
           <dd>{summary ? <>{number(summary.current)} <small>{unit}</small></> : '—'}</dd>
         </div>
         <div className="panel stat" aria-live="polite">
-          <dt>{t('periodChange')}</dt>
-          <dd>{change ? <>{number(change.kg, true)} <small>{unit}</small></> : <small>{t('insufficient')}</small>}</dd>
-          {change && <dd className="weight-stat-detail">{t('changeDates', {
-            from: periodDate(change.from), to: periodDate(change.to),
-          })}</dd>}
+          <dt>{t('change')}</dt>
+          <dd>{records.length >= 2 && summary ? <>{number(summary.change, true)} <small>{unit}</small></> : '—'}</dd>
         </div>
         <div className="panel stat weight-stat-secondary">
           <dt>{t('initial')}</dt>
-          <dd>{summary ? `${number(summary.first)} ${unit}` : '—'}</dd>
-          <dt>{t('change')}</dt>
-          <dd>{records.length >= 2 && summary ? `${number(summary.change, true)} ${unit}` : '—'}</dd>
+          <dd className="weight-initial">{summary ? `${number(summary.first)} ${unit}` : '—'}
+            {first && <EditRecordButton label={t('initial')} onClick={() => setModal('initial')} />}
+          </dd>
         </div>
         <div className="panel stat weight-stat-secondary">
           <dt>{t('target')}</dt>
@@ -132,6 +131,15 @@ export function LiveWeight({ locale, records, goal, timeZone, unit, now }: Props
           {historyRows(newestFirst ? records.toReversed() : records, true)}
         </> : <p className="empty-state">{tracking('noWeights')}</p>}
       </Dialog>}
+      {modal === 'initial' && first && (
+        <RecordDialog title={t('initial')} close={close}
+          save={saveInitialWeight.bind(null, locale, first.id, first.weight_kg, unit)}>
+          <label>{t('weightInput', { unit })}
+            <input name="weight" type="text" inputMode="decimal" maxLength={16} required
+              defaultValue={format.number(displayWeight(first.weight_kg, unit), { useGrouping: false, maximumFractionDigits: 5 })} />
+          </label>
+        </RecordDialog>
+      )}
       {modal === 'goal' && (
         <RecordDialog title={t('target')} close={close} save={saveWeightGoal.bind(null, locale, unit)}>
           <label>
@@ -152,12 +160,9 @@ export function LiveWeight({ locale, records, goal, timeZone, unit, now }: Props
             <input name="weight" type="text" inputMode="decimal" maxLength={16} required
               defaultValue={entry ? format.number(displayWeight(entry.weight_kg, unit), { useGrouping: false, maximumFractionDigits: 5 }) : ''} />
           </label>
-          <label>
-            {tracking('dateTime')}
-            <input name="measured_at" type="datetime-local" defaultValue={entry
-              ? localFormDateTime(entry.measured_at, timeZone) : localFormDateTime(entryTime, timeZone)} required />
-            <small className="section-copy">{timeZone}</small>
-          </label>
+          <DateField name="measured_at" label={tracking('dateTime')} today={formNow.slice(0, 10)}
+            initial={entry ? localFormDateTime(entry.measured_at, timeZone) : formNow} withTime />
+          <small className="section-copy">{timeZone}</small>
           <label>
             {tracking('condition')}
             <input name="condition" maxLength={100} defaultValue={entry?.condition ?? ''} />

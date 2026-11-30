@@ -4,6 +4,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Dialog } from '@/components/dialog';
 import { calendarDate, isCalendarDay } from '@/lib/dates';
 
@@ -81,31 +82,57 @@ function CalendarDaysPicker({ date, today, onSelect }: Props) {
     </div>
     <form className="diary-date-direct form-stack" onSubmit={(event) => {
       event.preventDefault();
+      event.stopPropagation();
       if (isCalendarDay(typed) && typed >= earliest && typed <= today) {
         onSelect(typed);
         event.currentTarget.closest('dialog')?.close();
       }
     }}>
       <label>{t('jumpDate')}
-        <input type="date" min={earliest} max={today} value={typed} required onChange={(event) => setTyped(event.target.value)} />
+        <input type="text" placeholder={t('dateFormat')} maxLength={10} value={typed} required onChange={(event) => setTyped(event.target.value)} />
       </label>
-      <button type="submit" className="button secondary">{t('pickDate')}</button>
+      <button type="submit" className="button secondary" disabled={!isCalendarDay(typed) || typed < earliest || typed > today}>{t('pickDate')}</button>
     </form>
   </div>;
 }
 
-export function DiaryCalendar({ date, today, onSelect }: Props) {
+export function DiaryCalendar({ date, today, onSelect, label, optional = false }: Props & {
+  label?: string; optional?: boolean;
+}) {
   const t = useTranslations('nutrition');
   const format = useFormatter();
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="button secondary diary-date-trigger" aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <CalendarDays size={18} aria-hidden />
-      <span>{format.dateTime(calendarDate(date), { dateStyle: 'medium', timeZone: 'UTC' })}</span>
-      <span className="sr-only">{t('diaryDate')}</span>
+      <span>{date ? format.dateTime(calendarDate(date), { dateStyle: 'medium', timeZone: 'UTC' }) : t('pickDate')}</span>
+      <span className="sr-only">{label ?? t('diaryDate')}</span>
     </button>
-    {open && <Dialog title={t('diaryDate')} onClose={() => setOpen(false)}>
-      <CalendarDaysPicker date={date} today={today} onSelect={onSelect} />
-    </Dialog>}
+    {open && createPortal(<Dialog title={label ?? t('diaryDate')} onClose={() => setOpen(false)}>
+      <CalendarDaysPicker date={date || today} today={today} onSelect={onSelect} />
+      {optional && date && <button type="button" className="text-link" onClick={() => { onSelect(''); setOpen(false); }}>
+        {t('clearDate')}
+      </button>}
+    </Dialog>, document.body)}
   </>;
+}
+
+export function DateField({ name, label, today, initial, value, onChange, optional = false, withTime = false, max }: {
+  name: string; label: string; today: string; initial?: string; value?: string; onChange?: (value: string) => void;
+  optional?: boolean; withTime?: boolean; max?: string;
+}) {
+  const [local, setLocal] = useState(initial ?? '');
+  const dateTime = value ?? local;
+  const update = onChange ?? setLocal;
+  const [date, time = ''] = dateTime.split('T');
+  return <div className="date-field" role="group" aria-label={label}>
+    <span>{label}</span>
+    <div>
+      <DiaryCalendar date={date} today={today} label={label} optional={optional} onSelect={(day) =>
+        update(withTime ? `${day}T${day === today && max && time > max ? max : time}` : day)} />
+      {withTime && <input type="time" aria-label={label} value={time} max={date === today ? max : undefined} required
+        onChange={(event) => update(`${date}T${event.target.value}`)} />}
+    </div>
+    <input type="hidden" name={name} value={dateTime} />
+  </div>;
 }

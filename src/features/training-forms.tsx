@@ -9,6 +9,7 @@ import type { Exercise, StrengthEntry, TreadmillSession } from '@/lib/supabase/d
 import type { MutationResult } from '@/lib/tracking';
 import { displayDistance, displayWeight, type DistanceUnit, type WeightUnit } from '@/lib/units';
 import { deleteStrength, deleteTreadmill, saveExercise, saveStrength, saveTreadmill } from './tracking-actions';
+import { DateField } from './diary-calendar';
 
 export function ExerciseForm({ locale, exercise, close, remove }: {
   locale: Locale; exercise?: Exercise; close: () => void; remove?: () => Promise<MutationResult>;
@@ -58,10 +59,7 @@ export function StrengthForm({ locale, exercise, unit, timeZone, entry, latest, 
         <input name="repetitions" type="number" inputMode="numeric" min="1" max="999" step="1"
           value={repetitions} onChange={(event) => setRepetitions(event.target.value)} />
       </label>
-      <label>
-        {weight('date')}
-        <input name="performed_on" type="date" defaultValue={entry?.performed_on ?? today} max={today} required />
-      </label>
+      <DateField name="performed_on" label={weight('date')} today={today} initial={entry?.performed_on ?? today} />
     </RecordDialog>
   );
 }
@@ -97,10 +95,7 @@ export function TreadmillForm({ locale, unit, timeZone, entry, close }: {
           </label>
         </div>
       </fieldset>
-      <label>
-        {weight('date')}
-        <input name="performed_on" type="date" defaultValue={entry?.performed_on ?? today} max={today} required />
-      </label>
+      <DateField name="performed_on" label={weight('date')} today={today} initial={entry?.performed_on ?? today} />
     </RecordDialog>
   );
 }

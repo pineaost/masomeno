@@ -44,7 +44,7 @@ export function Dialog({
 
   return (
     <dialog ref={dialogRef} className={`dialog${compact ? ' dialog-compact' : workDialog ? ' meal-dialog' : ''}`}
-      aria-labelledby={titleId} onClose={onClose}>
+      aria-labelledby={titleId} onClose={(event) => { event.stopPropagation(); onClose(); }}>
       <div className="dialog-heading">
         <h2 id={titleId}>{title}</h2>
         <button className="icon-button" type="button" aria-label={t('close')} onClick={() => dialogRef.current?.close()}>

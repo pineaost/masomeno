@@ -11,6 +11,7 @@ export type FoodNames = Record<Locale, string>;
 const portionUnits = [
   'egg', 'banana', 'bananaSmall', 'bananaLarge', 'tablespoon', 'slice', 'unit', 'piece', 'cup', 'steak',
   'steakMedium', 'almond', 'walnut', 'handful', 'serving', 'teaspoon', 'steakSmall', 'steakLarge',
+  'plate', 'ribSection', 'ml', 'liter', 'glass250', 'can330', 'can473', 'bottle330', 'bottle1000',
 ] as const;
 export type Portion = (typeof portionUnits)[number];
 export type FoodUnit = 'g' | Portion;
@@ -121,6 +122,8 @@ export function preferredFoodUnit(food: FoodReference): FoodUnit {
 
 export function quickFoodAmounts(unit: FoodUnit) {
   if (unit === 'g') return [];
+  if (unit === 'plate') return [0.25, 0.5, 1, 1.5];
+  if (unit === 'ml') return [100, 250, 330, 500];
   if (['egg', 'banana', 'bananaSmall', 'bananaLarge', 'almond', 'walnut', 'unit'].includes(unit)) return [1, 2, 3];
   return unit === 'tablespoon' || unit === 'teaspoon' ? [0.5, 1, 2] : [0.5, 1, 1.5, 2];
 }

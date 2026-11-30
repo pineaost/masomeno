@@ -37,7 +37,7 @@ const sharedWording = new Set([
   'nutrition.raw', 'nutrition.food', 'nutrition.per100', 'nutrition.lineEstimate', 'nutrition.bananaLarge',
   'nutrition.confirmPreparation',
   'recipes.medium', 'recipes.minutes', 'recipes.householdAmount', 'recipes.variation', 'settings.account',
-  'recipes.measures.bananaLarge', 'recipes.measures.unit',
+  'recipes.measures.bananaLarge', 'recipes.measures.unit', 'recipes.measures.ml',
 ]);
 
 const argumentsFor = (text) => [...new Set(Array.from(text.matchAll(/\{([a-z][a-z0-9]*)(?:[,}])/gi), (match) => match[1]))].sort();

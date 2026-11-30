@@ -2,6 +2,7 @@
 
 import { Flame, Pencil } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { RecordDialog } from '@/components/tracking-ui';
@@ -11,16 +12,19 @@ import { calorieProgress } from '@/lib/calories';
 import type { FoodAvailability } from '@/lib/food';
 import { setCalorieGoal } from './food-actions';
 import { LogMealButton, useFoodDayRefresh, type FoodLogData } from './food-diary';
+import { DiaryCalendar } from './diary-calendar';
 
-export function CaloriesCard({ consumed, goal, state = 'ready', live = false, log, refreshAt }: {
+export function CaloriesCard({ consumed, goal, state = 'ready', live = false, log, refreshAt, day }: {
   consumed: number; goal: number | null; state?: FoodAvailability | 'loading'; live?: boolean;
   log?: FoodLogData; refreshAt?: string;
+  day?: { date: string; today: string; empty: boolean };
 }) {
   const t = useTranslations('calories');
   const food = useTranslations('nutrition');
   const home = useTranslations('home');
   const format = useFormatter();
   const locale = readLocale(useLocale());
+  const router = useRouter();
   const [editingGoal, setEditingGoal] = useState(false);
   const ready = state === 'ready';
   const progress = ready ? calorieProgress(consumed, goal) : null;
@@ -28,20 +32,27 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
   const number = (value: number) => format.number(value, { useGrouping: 'always', maximumFractionDigits: 2 });
   const range = progress ? t('range', { lower: number(progress.lower), upper: number(progress.upper) }) : '';
   const status = progress && t(progress.status, { kcal: number(progress.distanceToRange) });
-  const diary = localePath(locale, '/comidas');
+  const historical = !!day && day.date !== day.today;
+  const homePath = localePath(locale);
+  const diary = localePath(locale, '/comidas') + (historical ? `?fecha=${day.date}` : '');
   useFoodDayRefresh(refreshAt);
 
   return (
     <section className="calories-card" aria-labelledby="calories-title">
       <div className="calories-content">
         <div className="calories-top">
-          <h2 id="calories-title"><span className="flame-icon"><Flame size={19} aria-hidden /></span>{t('title')}</h2>
+          <h2 id="calories-title"><span className="flame-icon"><Flame size={19} aria-hidden /></span>{t(historical ? 'dayTitle' : 'title')}</h2>
+          {day && <div className="calories-date">
+            <DiaryCalendar date={day.date} today={day.today} onSelect={(date) =>
+              router.push(homePath + (date === day.today ? '' : `?fecha=${date}`), { scroll: false })} />
+            {historical && <Link className="text-link" href={homePath} scroll={false}>{home('backToday')}</Link>}
+          </div>}
           {ready && <span className="estimate"><span className="estimate-mark" aria-hidden>≈</span>{t('estimate')}</span>}
         </div>
         <div className="calories-total">
           <strong>{ready && Number.isFinite(consumed) && consumed >= 0 ? number(consumed) : '—'}</strong>
-          {(!ready || displayGoal === null || !live) && <span>{displayGoal !== null ? `/ ${number(displayGoal)} kcal` : 'kcal'}</span>}
-          {live && ready && <button type="button" className="calories-goal" onClick={() => setEditingGoal(true)}
+          {(!ready || displayGoal === null || historical || !live) && <span>{displayGoal !== null ? `/ ${number(displayGoal)} kcal` : 'kcal'}</span>}
+          {live && ready && !historical && <button type="button" className="calories-goal" onClick={() => setEditingGoal(true)}
             aria-label={displayGoal === null ? food('setGoal') : `${food('editGoal')} · ${number(displayGoal)} kcal`}
             title={displayGoal === null ? undefined : food('editGoal')}>
             {displayGoal === null ? food('setGoal') : `/ ${number(displayGoal)} kcal`}
@@ -73,8 +84,9 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
             {!ready && <p className="calories-footer" role="status">{food(state)}</p>}
           </>
         )}
+        {day?.empty && ready && <p className="calories-range">{home('emptyDay')}</p>}
         {live && <div className="calories-actions">
-          {ready && log && <LogMealButton locale={locale} log={log} />}
+          {ready && log && <LogMealButton key={day?.date} locale={locale} log={log} day={day?.date} />}
           <Link className="button secondary" href={diary} prefetch={false}>{home('seeMeals')}</Link>
         </div>}
       </div>

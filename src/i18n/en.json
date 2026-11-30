@@ -26,6 +26,8 @@
   },
   "nav": { "home": "Today", "meals": "Food", "progress": "Progress", "gym": "Gym", "settings": "Settings", "options": "Account options", "back": "Back" },
   "home": {
+    "backToday": "Back to today",
+    "emptyDay": "No meals logged for this date.",
     "actions": "Quick actions",
     "logMeal": "Log a meal",
     "chooseMeal": "What should I eat?",
@@ -36,6 +38,7 @@
     "emptyMeals": "You haven't logged any meals for this day yet."
   },
   "calories": {
+    "dayTitle": "Calories for this date",
     "title": "Today's calories",
     "targetZone": "Target range",
     "diary": {
@@ -174,6 +177,19 @@
     }
   },
   "nutrition": {
+    "clearDate": "Clear date",
+    "dateFormat": "YYYY-MM-DD",
+    "countUnits": "{count, plural, one {# unit} other {# units}}",
+    "countPlates": "{count, plural, one {# plate} other {# plates}}",
+    "plate": "Plate",
+    "ribSection": "Short rib section (one bone, edible weight)",
+    "ml": "Milliliters (ml)",
+    "liter": "Liters (L)",
+    "glass250": "Glass (250 ml)",
+    "can330": "Can (330 ml)",
+    "can473": "Large can (473 ml)",
+    "bottle330": "Small bottle (330 ml)",
+    "bottle1000": "Bottle (1 liter)",
     "packageFraction": "Fraction of a pack",
     "netPackageWeight": "Net pack weight (g)",
     "quarterPackage": "¼ pack",
@@ -297,6 +313,15 @@
     "alternatives": "Alternatives: {foods}",
     "householdAmount": "≈ {count} × {unit}",
     "measures": {
+      "plate": "plates",
+      "ribSection": "rib sections",
+      "ml": "mL",
+      "liter": "liters",
+      "glass250": "250 mL glasses",
+      "can330": "330 mL cans",
+      "can473": "473 mL cans",
+      "bottle330": "330 mL bottles",
+      "bottle1000": "1 L bottles",
       "steakMedium": "medium steak",
       "steakSmall": "small steak",
       "steakLarge": "large steak",

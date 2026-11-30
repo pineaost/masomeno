@@ -1,13 +1,26 @@
 'use client';
 
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useMemo, useState } from 'react';
 import type { Locale } from '@/i18n/config';
 import { localizedText } from '@/i18n/localized-text';
 import { catalogChoices } from '@/lib/catalog-search';
 import { foodAmount, packageFractionGrams, preferredFoodUnit, quickFoodAmounts, usableFood,
   type CatalogFood, type FoodUnit, type Portion } from '@/lib/food';
+
+export function useFoodAmountLabel() {
+  const t = useTranslations('nutrition');
+  const locale = useLocale();
+  const format = useFormatter();
+  return (amount: number, unit: FoodUnit) => {
+    if (amount >= 1 && (unit === 'unit' || unit === 'plate')) {
+      return t(unit === 'unit' ? 'countUnits' : 'countPlates', { count: amount });
+    }
+    const label = unit === 'g' || unit === 'ml' ? unit : unit === 'liter' ? 'L' : t(unit).toLocaleLowerCase(locale);
+    return `${format.number(amount, { useGrouping: 'always', maximumFractionDigits: 2 })} ${label}`;
+  };
+}
 
 export function QuickAmounts({ values, selected, onChange }: {
   values: number[]; selected: number; onChange: (amount: number) => void;
@@ -18,7 +31,7 @@ export function QuickAmounts({ values, selected, onChange }: {
   return <div className="periods food-portions" role="group" aria-label={t('quickAmounts')}>
     {values.map((value) => <button key={value} type="button" aria-pressed={selected === value}
       aria-label={t('amountValue', { amount: format.number(value) })} onClick={() => onChange(value)}>
-      {value === 0.5 ? '½' : value === 1.5 ? '1½' : format.number(value)}
+      {value === 0.25 ? '¼' : value === 0.5 ? '½' : value === 1.5 ? '1½' : format.number(value)}
     </button>)}
   </div>;
 }
@@ -94,6 +107,7 @@ export function HouseholdAmount({ food, amount, unit, grams, onChange, historica
     ...(food.portion_unit ? [food.portion_unit] : []), ...Object.keys(food.additional_portions ?? {}) as Portion[],
     ...(historicalUnit && historicalUnit !== 'g' ? [historicalUnit] : []),
   ]);
+  const volume = measures.has('ml');
   return <>
     <div className="food-field-pair">
       <label>{t(unit === 'g' ? 'amountGrams' : 'amount')}
@@ -106,7 +120,7 @@ export function HouseholdAmount({ food, amount, unit, grams, onChange, historica
           onChange(next === 'g' ? grams === undefined ? '' : String(Number(grams.toFixed(2))) : unit === 'g' ? '1' : amount, next);
         }}>
           {[...measures].map((measure) => <option key={measure} value={measure}>{t(measure === 'g' ? 'grams' : measure)}</option>)}
-          <option value="g">{t('grams')}</option>
+          {(!volume || unit === 'g' || historicalUnit === 'g') && <option value="g">{t('grams')}</option>}
         </select>
       </label>}
     </div>

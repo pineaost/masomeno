@@ -26,6 +26,8 @@
   },
   "nav": { "home": "Oggi", "meals": "Pasti", "progress": "Andamento", "gym": "Palestra", "settings": "Impostazioni", "options": "Opzioni dell’account", "back": "Indietro" },
   "home": {
+    "backToday": "Torna a oggi",
+    "emptyDay": "Nessun pasto registrato per questa data.",
     "actions": "Azioni rapide",
     "logMeal": "Registra un pasto",
     "chooseMeal": "Cosa mangio oggi?",
@@ -36,6 +38,7 @@
     "emptyMeals": "Non hai ancora registrato pasti per questa giornata."
   },
   "calories": {
+    "dayTitle": "Calorie della giornata",
     "title": "Calorie di oggi",
     "targetZone": "Intervallo obiettivo",
     "diary": {
@@ -174,6 +177,19 @@
     }
   },
   "nutrition": {
+    "clearDate": "Cancella la data",
+    "dateFormat": "AAAA-MM-GG",
+    "countUnits": "{count} unità",
+    "countPlates": "{count, plural, one {# piatto} other {# piatti}}",
+    "plate": "Piatto",
+    "ribSection": "Porzione di costato (un osso, peso edibile)",
+    "ml": "Millilitri (ml)",
+    "liter": "Litri (l)",
+    "glass250": "Bicchiere (250 ml)",
+    "can330": "Lattina (330 ml)",
+    "can473": "Lattina grande (473 ml)",
+    "bottle330": "Bottiglia piccola (330 ml)",
+    "bottle1000": "Bottiglia (1 litro)",
     "packageFraction": "Frazione della confezione",
     "netPackageWeight": "Peso netto della confezione (g)",
     "quarterPackage": "¼ di confezione",
@@ -297,6 +313,15 @@
     "alternatives": "Alternative: {foods}",
     "householdAmount": "≈ {count} × {unit}",
     "measures": {
+      "plate": "piatti",
+      "ribSection": "porzioni di costato",
+      "ml": "mL",
+      "liter": "litri",
+      "glass250": "bicchieri da 250 ml",
+      "can330": "lattine da 330 ml",
+      "can473": "lattine da 473 ml",
+      "bottle330": "bottiglie da 330 ml",
+      "bottle1000": "bottiglie da 1 litro",
       "steakMedium": "bistecca media",
       "steakSmall": "bistecca piccola",
       "steakLarge": "bistecca grande",

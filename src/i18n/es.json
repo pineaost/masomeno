@@ -26,6 +26,8 @@
   },
   "nav": { "home": "Hoy", "meals": "Comidas", "progress": "Evolución", "gym": "Gym", "settings": "Configuración", "options": "Opciones de cuenta", "back": "Volver" },
   "home": {
+    "backToday": "Volver a hoy",
+    "emptyDay": "No hay comidas registradas para esta fecha.",
     "actions": "Acciones rápidas",
     "logMeal": "Registrar comida",
     "chooseMeal": "¿Qué como hoy?",
@@ -36,6 +38,7 @@
     "emptyMeals": "Todavía no cargaste comidas para este día."
   },
   "calories": {
+    "dayTitle": "Calorías del día",
     "title": "Calorías de hoy",
     "targetZone": "Zona objetivo",
     "diary": {
@@ -174,6 +177,19 @@
     }
   },
   "nutrition": {
+    "clearDate": "Borrar fecha",
+    "dateFormat": "AAAA-MM-DD",
+    "countUnits": "{count, plural, one {# unidad} other {# unidades}}",
+    "countPlates": "{count, plural, one {# plato} other {# platos}}",
+    "plate": "Plato",
+    "ribSection": "Sección de asado (un hueso, peso comestible)",
+    "ml": "Mililitros (ml)",
+    "liter": "Litros (l)",
+    "glass250": "Vaso (250 ml)",
+    "can330": "Lata (330 ml)",
+    "can473": "Lata grande (473 ml)",
+    "bottle330": "Botella chica (330 ml)",
+    "bottle1000": "Botella (1 litro)",
     "packageFraction": "Fracción del paquete",
     "netPackageWeight": "Peso neto del paquete (g)",
     "quarterPackage": "¼ de paquete",
@@ -297,6 +313,15 @@
     "alternatives": "Alternativas: {foods}",
     "householdAmount": "≈ {count} × {unit}",
     "measures": {
+      "plate": "platos",
+      "ribSection": "secciones de asado",
+      "ml": "ml",
+      "liter": "litros",
+      "glass250": "vasos de 250 ml",
+      "can330": "latas de 330 ml",
+      "can473": "latas de 473 ml",
+      "bottle330": "botellas de 330 ml",
+      "bottle1000": "botellas de 1 litro",
       "steakMedium": "bife mediano",
       "steakSmall": "bife chico",
       "steakLarge": "bife grande",

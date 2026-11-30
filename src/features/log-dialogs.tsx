@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from './diary-calendar';
+
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Dialog } from '@/components/dialog';
@@ -111,10 +113,7 @@ export function WeightDialog({ onClose }: { onClose: () => void }) {
           {t('weightInput', { unit })}
           <input name="weight" inputMode="decimal" type="text" maxLength={16} required />
         </label>
-        <label>
-          {t('date')}
-          <input name="day" type="date" max={demoDay} defaultValue={demoDay} required />
-        </label>
+        <DateField name="day" label={t('date')} today={demoDay} initial={demoDay} />
         {error && <p role="alert">{app('invalid')}</p>}
         <div className="form-actions"><button type="submit" className="button primary">{app('save')}</button></div>
       </form>

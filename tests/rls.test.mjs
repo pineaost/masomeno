@@ -1130,6 +1130,60 @@ test('el recetario ampliado publica platos, partes y variantes completas con reg
     await as(alice);
   });
 
+  await t.test('nuevas medidas y repeticiones personalizadas conservan los consumos originales', async () => {
+    const oldRice = await save([{ name: 'Arroz', servings: 1, measureUnit: 'cup',
+      ingredients: [{ referenceId: 'white-rice-cooked', grams: 158 }] }]);
+    const archivedRice = await snapshot(oldRice);
+    const sourceGroups = [{ name: 'Ensalada', servings: 1, ingredients: [
+      { referenceId: 'tomato-raw', grams: 80 }, { referenceId: 'green-peas-cooked', grams: 50 },
+    ] }];
+    const [{ id: source }] = await rows(
+      "select public.masomeno_save_preparations('lunch','2020-11-25T15:00Z','Ensalada con langostinos',$1) as id",
+      [JSON.stringify(sourceGroups)]);
+    const before = await snapshot(source);
+    const item = { type: 'repeat-customized', sourceMeal: source, index: 0, original: before[0], amount: '1',
+      customLines: [{ index: 1, grams: 75 }, { referenceId: 'argentine-prawn-raw', grams: 60 }] };
+    const repeat = async () => (await rows(
+      "select public.masomeno_repeat_preparations('dinner','2020-11-27T22:00Z',null,'es',$1) as id",
+      [JSON.stringify([item])],
+    ))[0].id;
+    await assert.rejects(repeat(), { code: '22023' });
+    await db.exec('reset role');
+    await apply('20261130100000_food_household_measures.sql');
+    await apply('20261130101000_customize_repeated_preparations.sql');
+    await as(alice);
+    const [vegetables, caprese, humita, roquefort] = (await rows(`
+      select id, portion_grams::float, kcal_per_100g::float from public.food_references
+      where id in ('empanada-vegetables-prepared','empanada-caprese-prepared','empanada-humita-prepared','empanada-roquefort-prepared')
+      order by array_position(array['empanada-vegetables-prepared','empanada-caprese-prepared','empanada-humita-prepared','empanada-roquefort-prepared'],id)
+    `));
+    const empanadas = [vegetables, caprese, humita, roquefort];
+    assert.deepEqual(empanadas.map((row) => row.portion_grams), [85,80,90,80]);
+    assert.equal(new Set(empanadas.map((row) => row.kcal_per_100g)).size, 4);
+    const measured = (referenceId, servings, measureUnit, grams) => ({
+      name: referenceId, servings, measureUnit, ingredients: [{ referenceId, grams }],
+    });
+    const id = await save([
+      measured(caprese.id, 1, 'unit', 80), measured(caprese.id, 80, 'g', 80),
+      measured('white-rice-cooked', .5, 'plate', 100), measured('argentine-prawn-raw', 4, 'unit', 60),
+      measured('beer-prepared', 330, 'ml', 331.41), measured('burger-patty-cooked', 1, 'unit', 105),
+    ]);
+    const result = await snapshot(id);
+    assert.equal(result[0].kcal, result[1].kcal);
+    assert.deepEqual(result.slice(2).map((group) => group.ingredients[0].grams), [100,60,331.41,105]);
+    assert.deepEqual(await snapshot(oldRice), archivedRice);
+
+    const [copy] = await snapshot(await repeat());
+    assert.equal(copy.name, 'Ensalada con langostinos');
+    assert.deepEqual(copy.ingredients.map(({ referenceId, grams }) => [referenceId, grams]),
+      [['green-peas-cooked',75],['argentine-prawn-raw',60]]);
+    assert.deepEqual(copy.ingredients[0].per100g, before[0].ingredients[1].per100g);
+    assert.deepEqual(await snapshot(source), before);
+    await as(bob);
+    await assert.rejects(repeat(), { code: '40001' });
+    await as(alice);
+  });
+
   await t.test('las modalidades conservan categoría, día local y etiquetas al editar', async () => {
     const zone = 'America/Argentina/Buenos_Aires';
     const now = new Date('2020-11-26T01:30:00Z');

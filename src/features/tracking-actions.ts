@@ -7,7 +7,7 @@ import { readLocale } from '@/lib/auth-paths';
 import { trackingSession } from '@/lib/tracking-data';
 import { nextFavoriteSlot, type MutationResult } from '@/lib/tracking';
 import {
-  isTrackingId, parseExerciseName, parseStrength, parseTreadmill, parseWeighIn, parseWeightGoal,
+  isTrackingId, parseExerciseName, parseInitialWeight, parseStrength, parseTreadmill, parseWeighIn, parseWeightGoal,
 } from '@/lib/tracking-fields';
 import type { DistanceUnit, WeightUnit } from '@/lib/units';
 
@@ -56,6 +56,22 @@ export async function deleteWeighIn(locale: Locale, id: string): Promise<Mutatio
   const result = await session.supabase.from('weight_measurements').delete().eq('user_id', session.id).eq('id', id)
     .select('id').maybeSingle();
   return finish(locale, weightPaths, result);
+}
+
+export async function saveInitialWeight(locale: Locale, id: string, previousKg: number, unit: WeightUnit, fields: FormData): Promise<MutationResult> {
+  if (!isTrackingId(id) || !Number.isFinite(previousKg)) return 'invalid';
+  const session = await writeSession(locale);
+  if (!session) return 'unavailable';
+  if (session.weight_unit !== unit) return 'conflict';
+  const weight = parseInitialWeight(fields, unit);
+  if (!weight) return 'invalid';
+  const table = session.supabase.from('weight_measurements');
+  const first = await table.select('id').eq('user_id', session.id)
+    .order('measured_at').order('created_at').order('id').limit(1).maybeSingle();
+  if (first.error) return 'unavailable';
+  if (first.data?.id !== id) return 'conflict';
+  return finish(locale, weightPaths, await table.update(weight).eq('user_id', session.id)
+    .eq('id', id).eq('weight_kg', previousKg).select('id').maybeSingle());
 }
 
 export async function saveWeightGoal(locale: Locale, unit: WeightUnit, fields: FormData): Promise<MutationResult> {

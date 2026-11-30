@@ -5,8 +5,9 @@ import { localePath, type Locale } from '@/i18n/config';
 import { demoMode } from '@/lib/account';
 import { readLocale } from '@/lib/auth-paths';
 import { localizedText } from '@/i18n/localized-text';
+import { catalogMealName } from '@/lib/meal-label';
 import { maxMealLines, parseCalorieGoal, parseMeal, parseMealDetails } from '@/lib/food';
-import { foodPreparation, parseMealItems, type MealDraftItem, type RepeatedItem } from '@/lib/meal-composition';
+import { foodPreparation, parseMealItems, repeatedCustomLines, type CustomizedRepeat, type MealDraftItem, type RepeatedItem } from '@/lib/meal-composition';
 import { foodSession } from '@/lib/food-data';
 import { ingredientNameKey, parsePersonalIngredient, type FridgeStatus } from '@/lib/recipe-catalog';
 import { draftRecipeName, parseRecipeDrafts, parseRecordedPortions, resolveRecipeDraft,
@@ -61,17 +62,25 @@ export async function saveMeal(
     const ids = [...new Set(items.flatMap((item) => item.type === 'recipe' ? [item.recipe.recipeId] : []))];
     const [recipes, catalog] = await Promise.all([
       ids.length ? readRecipeCatalog(session.supabase, 'all', ids) : { data: [], errors: [] },
-      items.some((item) => item.type !== 'repeat') ? readFoodCatalog(session.supabase) : { data: [], error: null },
+      items.some((item) => item.type !== 'repeat' || item.custom) ? readFoodCatalog(session.supabase) : { data: [], error: null },
     ]);
     if (catalog.error || recipes.errors.some(Boolean)) return 'unavailable';
     const refs = new Map(catalog.data.map((ref) => [ref.id, ref]));
-    const groups: (PreparationInput | RepeatedItem)[] = [];
+    const groups: (PreparationInput | RepeatedItem | CustomizedRepeat)[] = [];
     for (const item of items) {
       if (item.type === 'repeat') {
-        groups.push(item);
+        if (!item.custom) {
+          groups.push(item);
+        } else {
+          const lines = repeatedCustomLines(item, refs);
+          if (!lines) return 'invalid';
+          const customLines = lines.map(({ referenceId, grams }) => referenceId.startsWith('@history:')
+            ? { index: Number(referenceId.slice('@history:'.length)), grams } : { referenceId, grams });
+          groups.push({ ...item, type: 'repeat-customized', customLines });
+        }
       } else if (item.type === 'food') {
         const ref = refs.get(item.referenceId);
-        const title = ref && localizedText(ref.food.names, locale);
+        const title = catalogMealName(ref, locale);
         if (!ref || !title) return 'conflict';
         const group = foodPreparation(item, ref, title);
         if (!group || title.length > 120) return 'invalid';

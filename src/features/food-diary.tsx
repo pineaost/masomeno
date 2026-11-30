@@ -18,9 +18,9 @@ import {
 import { repeatItems, withMealEdit, type MealDraftItem } from '@/lib/meal-composition';
 import { mealLabel } from '@/lib/meal-label';
 import { recordedPreparationLines, type RecipeDraft, type RecipeForLog } from '@/lib/recipe-composition';
-import { DiaryCalendar } from './diary-calendar';
+import { DateField, DiaryCalendar } from './diary-calendar';
 import { deleteMeal, saveMeal } from './food-actions';
-import { CatalogPicker, HouseholdAmount, QuickAmounts } from './food-picker';
+import { CatalogPicker, HouseholdAmount, QuickAmounts, useFoodAmountLabel } from './food-picker';
 import { MealItems, mealItemValues, type ItemEdit } from './meal-items';
 
 type Draft = { key: number; food: CatalogFood; amount: string; unit: FoodUnit; original?: MealComponent };
@@ -102,8 +102,9 @@ function MealEditor({ meal, mode, log, locale, day, now, close, initialRecipe }:
     (composing && !itemEdit?.ingredientOpen && count > 0 && count <= maxMealLines && previewValues.every(Boolean)) ||
     (kind === 'snapshot' && !!archived && activeLine === null);
   const number = (value: number) => format.number(value, { useGrouping: 'always', maximumFractionDigits: 2 });
-  const amountText = (value: number, unit?: FoodUnit) => unit === 'g' ? `${number(value)} g`
-    : unit ? `${number(value)} ${t(unit).toLocaleLowerCase(locale)}` : recipeText('servings', { count: value });
+  const foodAmountLabel = useFoodAmountLabel();
+  const amountText = (value: number, unit?: FoodUnit) => unit
+    ? foodAmountLabel(value, unit) : recipeText('servings', { count: value });
 
   function changeKind(next: Kind) {
     setKind(next);
@@ -172,10 +173,8 @@ function MealEditor({ meal, mode, log, locale, day, now, close, initialRecipe }:
           {mealCategories.map((option) => <option value={option} key={option}>{meals(option)}</option>)}
         </select>
       </label>
-      <label>{tracking('dateTime')}
-        <input type="datetime-local" name="consumed_at" required min="1900-01-01T00:00" max={now}
-          value={instant} onChange={(event) => setInstant(event.target.value)} />
-      </label>
+      <DateField name="consumed_at" label={tracking('dateTime')} today={now.slice(0, 10)} max={now.slice(11)}
+        value={instant} withTime onChange={setInstant} />
     </div>
     <input type="hidden" name="kind" value={composing ? 'composition' : kind} />
     {kind === 'recent' && <ul className="food-recent-picker">

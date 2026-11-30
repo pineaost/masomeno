@@ -1,5 +1,8 @@
 'use client';
 
+import { localFormDateTime } from '@/lib/dates';
+import { DateField } from './diary-calendar';
+
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef, useState } from 'react';
@@ -131,11 +134,8 @@ export function AccountSettings({
               <input name="display_name" autoComplete="name" maxLength={100} value={profileValues.display_name}
                 onChange={(event) => setProfileValues({ ...profileValues, display_name: event.target.value })} />
             </label>
-            <label>
-              {t('birthDate')}
-              <input name="birth_date" type="date" autoComplete="bday" min="1900-01-01" value={profileValues.birth_date}
-                onChange={(event) => setProfileValues({ ...profileValues, birth_date: event.target.value })} />
-            </label>
+            <DateField name="birth_date" label={t('birthDate')} today={localFormDateTime(new Date().toISOString(), profile.time_zone).slice(0, 10)}
+              value={profileValues.birth_date} optional onChange={(birth_date) => setProfileValues({ ...profileValues, birth_date })} />
             <ProfileHeight key={preferences.height_unit} centimeters={profileValues.height_cm}
               imperial={preferences.height_unit === 'feet'}
               onChange={(height_cm) => setProfileValues({ ...profileValues, height_cm })} />

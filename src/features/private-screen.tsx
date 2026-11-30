@@ -25,15 +25,15 @@ function isFood(screen: Screen): screen is FoodSection {
   return foodSections.some((section) => section === screen);
 }
 
-async function TodayCalories({ locale }: { locale: Locale }) {
-  const data = await loadFoodDay(locale);
+async function TodayCalories({ locale, date }: { locale: Locale; date?: string }) {
+  const data = await loadFoodDay(locale, date);
   const summary = data?.state === 'ready' && data.meals.length > 0 ? data : null;
   const [t, format] = await Promise.all([getTranslations({ locale }), getFormatter({ locale })]);
   return <>
     <CaloriesCard live state={data?.state ?? 'unavailable'} goal={data?.kcal ?? null} consumed={data?.consumed ?? 0}
-      log={data ?? undefined} refreshAt={data?.refreshAt} />
+      log={data ?? undefined} refreshAt={data?.refreshAt} day={data && { date: data.date, today: data.today, empty: !data.meals.length } || undefined} />
     {summary && <section className="panel section-panel today-meals">
-      <h2>{t('home.dailyMeals')}</h2>
+      <h2>{summary.date === summary.today ? t('home.dailyMeals') : t('nav.meals')}</h2>
       <ul className="today-meal-summary">{summary.meals.toReversed().map((meal) => {
         const category = t(`meals.${meal.category}`);
         return <li key={meal.id}>
@@ -72,7 +72,7 @@ export async function PrivateScreen({ params, screen, date }: ScreenParams & { s
       <PageHeading title={t('nav.home')} visuallyHidden />
       <div className="today-stack">
         <Suspense fallback={<CaloriesCard live state="loading" consumed={0} goal={null} />}>
-          <TodayCalories locale={locale} />
+          <TodayCalories locale={locale} date={date} />
         </Suspense>
       </div>
     </>;

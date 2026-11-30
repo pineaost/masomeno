@@ -144,6 +144,11 @@ h2 { font-size: 1.125rem; font-weight: 800; letter-spacing: -.025em; line-height
 
 .calories-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .calories-top h2 { display: flex; align-items: center; gap: 9px; font-size: 1rem; letter-spacing: 0; }
+.calories-date { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.calories-date > :is(.button, .text-link) { color: var(--bone); }
+.calories-date > .button { padding-inline: 8px; border-color: color-mix(in srgb, var(--bone) 45%, transparent); }
+.calories-date > .button:hover { background: color-mix(in srgb, var(--bone) 14%, transparent); }
+.calories-date > :focus-visible { outline-color: var(--apricot); }
 .flame-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--control-radius); color: var(--deep); background: var(--apricot); }
 .estimate { display: inline-flex; align-items: center; gap: 5px; color: var(--bone); font-size: .75rem; font-weight: 650; }
 .estimate-mark { color: var(--apricot); font-size: 1.25rem; line-height: 1; }
@@ -246,6 +251,10 @@ h2 { font-size: 1.125rem; font-weight: 800; letter-spacing: -.025em; line-height
 .diary-calendar-grid button:disabled { color: var(--muted); opacity: .4; }
 .diary-date-direct.form-stack { grid-template-columns: minmax(0, 1fr) auto; align-items: end; border-top: 1px solid var(--line); padding-top: 10px; }
 .diary-date-direct input { min-width: 0; }
+.date-field { display: grid; min-width: 0; gap: 5px; font-size: .875rem; font-weight: 800; }
+.date-field > div { display: flex; gap: 6px; flex-wrap: wrap; }
+.date-field input[type="time"] { width: auto; min-width: 0; max-width: 100%; }
+.weight-initial { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
 .food-day-totals { display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: .875rem; }
 .food-day-totals dt { color: var(--muted); }
 .food-day-totals dd { font-weight: 800; }

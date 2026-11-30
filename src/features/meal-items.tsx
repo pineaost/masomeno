@@ -9,17 +9,18 @@ import {
   foodAmount, maxMealLines, preferredFoodUnit, quickFoodAmounts,
   type CatalogFood, type FoodUnit,
 } from '@/lib/food';
-import { foodDraftNutrition, repeatedNutrition, type FoodDraft, type MealDraftItem } from '@/lib/meal-composition';
+import { foodDraftNutrition, repeatedCustomLines, repeatedNutrition, repeatedRecipe, type FoodDraft, type MealDraftItem } from '@/lib/meal-composition';
+import { catalogMealName } from '@/lib/meal-label';
 import {
   draftRecipeName, preparationNutrition, resolveRecipeDraft, type RecipeForLog,
 } from '@/lib/recipe-composition';
-import { CatalogPicker, HouseholdAmount, QuickAmounts } from './food-picker';
+import { CatalogPicker, HouseholdAmount, QuickAmounts, useFoodAmountLabel } from './food-picker';
 import { RecipeFields, RecipePicker } from './recipe-composer';
 
 export type ItemEdit = { index: number | null; draft: MealDraftItem; ingredientOpen?: boolean };
 
 export function mealItemValues(item: MealDraftItem, refs: Map<string, CatalogFood>, recipes: RecipeForLog[]) {
-  if (item.type === 'repeat') return repeatedNutrition(item);
+  if (item.type === 'repeat') return repeatedNutrition(item, refs);
   if (item.type === 'food') {
     const food = refs.get(item.referenceId);
     const result = food && foodDraftNutrition(item, food);
@@ -56,15 +57,15 @@ export function MealItems({ locale, catalog, recipes, refs, items, effectiveItem
       confirmedIndex.current = null;
     }
   }, [active]);
-  const amountLabel = (value: string, unit: FoodUnit) => unit === 'g' ? `${number(foodAmount(value, 100000) ?? 0)} g`
-    : `${number(foodAmount(value, 100000) ?? 0)} ${t(unit).toLocaleLowerCase(locale)}`;
+  const foodAmountLabel = useFoodAmountLabel();
+  const amountLabel = (value: string, unit: FoodUnit) => foodAmountLabel(foodAmount(value, 100000) ?? 0, unit);
   const recipeFor = (id: string) => recipes.find((recipe) => recipe.id === id);
   const itemName = (item: MealDraftItem) => {
     if (item.type === 'repeat') {
-      if ('ingredients' in item.original) return item.original.name;
+      if ('ingredients' in item.original) return item.name ?? item.original.name;
       return localizedText(refs.get(item.original.food_reference_id)?.food.names, locale) ?? item.original.food_reference_id;
     }
-    if (item.type === 'food') return localizedText(refs.get(item.referenceId)?.food.names, locale) ?? t('food');
+    if (item.type === 'food') return catalogMealName(refs.get(item.referenceId), locale) ?? t('food');
     const recipe = recipeFor(item.recipe.recipeId);
     return localizedText(recipe && draftRecipeName(recipe, item.recipe), locale) ?? r('untitled');
   };
@@ -100,10 +101,12 @@ export function MealItems({ locale, catalog, recipes, refs, items, effectiveItem
     const recipe = draft.type === 'recipe' ? recipeFor(draft.recipe.recipeId) : undefined;
     const estimate = food && draft.type === 'food' ? foodDraftNutrition(draft, food) : null;
     const name = itemName(draft);
-    const variant = localizedText(food?.variant_names, locale);
+    const variant = food?.food_id === 'empanada' ? null : localizedText(food?.variant_names, locale);
     const update = (item: MealDraftItem, ingredientOpen = edit.ingredientOpen) => onEdit({ index, draft: item, ingredientOpen });
     const saved = draft.type === 'repeat' ? draft.original : null;
     const savedUnit = saved && ('ingredients' in saved ? saved.measureUnit : saved.unit);
+    const repeated = draft.type === 'repeat' ? repeatedRecipe(draft, refs) : null;
+    const repeatedLines = repeated && draft.type === 'repeat' ? repeatedCustomLines(draft, refs) : null;
     return <section className="meal-item-editor" aria-label={name}>
       <div className="food-line-heading">
         <div><h3 ref={heading} tabIndex={-1}>{name}</h3>{variant && <small>{variant}</small>}</div>
@@ -113,7 +116,17 @@ export function MealItems({ locale, catalog, recipes, refs, items, effectiveItem
         onChange={(amount, unit) => update({ ...draft, amount, unit })} />}
       {draft.type === 'recipe' && recipe && <RecipeFields recipe={recipe} draft={draft.recipe} refs={refs} locale={locale}
         update={(recipe, ingredientOpen) => update({ ...draft, recipe }, ingredientOpen)} />}
-      {draft.type === 'repeat' && saved && <>
+      {draft.type === 'repeat' && repeated && <>
+        <details className="recipe-options"><summary>{r('ingredients')}</summary>
+          <ul className="recipe-preview">{repeatedLines?.map((line, index) =>
+            <li key={index}>{localizedText(repeated.refs.get(line.referenceId)?.food.names, locale)} · {number(line.grams)} g</li>)}</ul>
+        </details>
+        <RecipeFields {...repeated} locale={locale} addable={catalog} update={(next, ingredientOpen) => {
+          const custom = next === repeated.draft ? draft.custom : next;
+          update({ ...draft, amount: String(next.servings), custom }, ingredientOpen);
+        }} />
+      </>}
+      {draft.type === 'repeat' && saved && !repeated && <>
         <label>{savedUnit ? t(savedUnit === 'g' ? 'amountGrams' : savedUnit) : t('servingCount')}
           <input type="text" inputMode="decimal" maxLength={10} value={draft.amount}
             onChange={(event) => update({ ...draft, amount: event.target.value })} />

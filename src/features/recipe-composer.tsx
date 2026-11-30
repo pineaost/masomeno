@@ -9,7 +9,7 @@ import { foodAmount, foodQuantityGrams, maxMealLines, preferredFoodUnit, type Ca
 import { recipeEntries, recipeEntryDraft, recipeEntryKey, recipeEntryScore, recipeKinds } from '@/lib/recipe-catalog';
 import { recipeChoice, recipeIngredientChoice, recipeIngredients, recipePart, recipeVariation, type IngredientChoice, type RecipeDraft, type RecipeForLog } from '@/lib/recipe-composition';
 
-import { CatalogPicker, HouseholdAmount, QuickAmounts } from './food-picker';
+import { CatalogPicker, HouseholdAmount, QuickAmounts, useFoodAmountLabel } from './food-picker';
 
 function recipeDraft(recipeId: string, part?: string): RecipeDraft {
   return { recipeId, part, servings: 1, choices: {}, quantities: {} };
@@ -45,9 +45,10 @@ export function RecipePicker({ recipes, locale, select }: {
   </div>;
 }
 
-export function RecipeFields({ recipe, draft, refs, locale, update }: {
+export function RecipeFields({ recipe, draft, refs, locale, update, addable }: {
   recipe: RecipeForLog; draft: RecipeDraft; refs: Map<string, CatalogFood>; locale: Locale;
   update: (draft: RecipeDraft, ingredientOpen?: boolean) => void;
+  addable?: CatalogFood[];
 }) {
   const t = useTranslations('recipes');
   const n = useTranslations('nutrition');
@@ -121,9 +122,9 @@ export function RecipeFields({ recipe, draft, refs, locale, update }: {
     update(next, false);
   }
 
-  const formatAmount = (amount: number) => format.number(amount, { maximumFractionDigits: 2 });
+  const foodAmountLabel = useFoodAmountLabel();
   const amountLabel = ({ amount, unit }: FoodQuantity) =>
-    `${formatAmount(foodAmount(amount) ?? 0)} ${unit === 'g' ? 'g' : n(unit).toLocaleLowerCase(locale)}`;
+    foodAmountLabel(foodAmount(amount) ?? 0, unit);
   const savedAddition = editing && 'selection' in editing ? editing : null;
   const additionFood = savedAddition && refs.get(savedAddition.selection.referenceId);
   const additionGrams = savedAddition && additionFood && foodQuantityGrams(savedAddition.selection, additionFood);
@@ -268,7 +269,7 @@ export function RecipeFields({ recipe, draft, refs, locale, update }: {
         disabled={!!editing || included.length + additions.length >= maxMealLines}
         onClick={() => setPicking(!picking)}><Plus size={17} aria-hidden />{t('addIngredient')}</button>
       {picking && <div className="recipe-add-picker">
-        <CatalogPicker catalog={[...refs.values()].filter(({ id }) => !includedIds.has(id))}
+        <CatalogPicker catalog={(addable ?? [...refs.values()]).filter(({ id }) => !includedIds.has(id))}
           locale={locale} onSelect={addIngredient} autoFocus />
         <button className="button secondary" type="button" onClick={() => {
           setPicking(false);
