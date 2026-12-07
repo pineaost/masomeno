@@ -4,11 +4,11 @@ import { Dumbbell, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { PageHeading } from '@/components/page-heading';
-import { AddRecordButton, EditRecordButton, RecordChart } from '@/components/tracking-ui';
+import { AddRecordButton, ChartToggle, EditRecordButton, TrainingChart } from '@/components/tracking-ui';
 import { localePath, type Locale } from '@/i18n/config';
-import { calendarDate } from '@/lib/dates';
+import { calendarDate, localFormDateTime } from '@/lib/dates';
 import type { Exercise, StrengthEntry } from '@/lib/supabase/database';
 import type { MutationResult } from '@/lib/tracking';
 import { displayWeight, type WeightUnit } from '@/lib/units';
@@ -27,6 +27,8 @@ export function LiveExercise({ locale, exercise, entries, unit, timeZone }: {
   const [modal, setModal] = useState<StrengthEntry | 'exercise' | 'new' | null>(null);
   const [error, setError] = useState<Exclude<MutationResult, 'saved'> | null>(null);
   const [pending, startTransition] = useTransition();
+  const [showChart, setShowChart] = useState(false);
+  const chartId = useId();
   const favorite = exercise.favorite_slot !== null;
   const gymPath = localePath(locale, '/gym');
   const date = (day: string) => format.dateTime(calendarDate(day), { timeZone: 'UTC', dateStyle: 'medium' });
@@ -49,7 +51,10 @@ export function LiveExercise({ locale, exercise, entries, unit, timeZone }: {
     <>
       <Link href={gymPath} prefetch={false} className="text-link">{nav('gym')}</Link>
       <PageHeading title={exercise.name}>
-        <AddRecordButton onClick={() => setModal('new')}>{t('newLoad')}</AddRecordButton>
+        <div className="tracking-inline-actions">
+          <AddRecordButton onClick={() => setModal('new')}>{t('newLoad')}</AddRecordButton>
+          <ChartToggle open={showChart} controls={chartId} onClick={() => setShowChart(!showChart)} />
+        </div>
       </PageHeading>
       <section className="panel section-panel">
         <div className="panel-heading">
@@ -65,11 +70,10 @@ export function LiveExercise({ locale, exercise, entries, unit, timeZone }: {
         {error && <p className="auth-notice" role="alert">{feedback(error)}</p>}
         <StrengthStats entries={entries} unit={unit} />
       </section>
-      <section className="panel section-panel">
-        <div className="panel-heading"><h2>{t('strengthChart')}</h2></div>
-        <RecordChart data={entries.map((entry) => ({ day: entry.performed_on, value: entry.load_kg }))}
-          label={t('strengthChart')} date={date} number={load} empty={t('shortChart')} />
-      </section>
+      {showChart && <TrainingChart id={chartId} label={t('strengthChart')}
+        today={localFormDateTime(new Date().toISOString(), timeZone).slice(0, 10)}
+        data={entries.map((entry) => ({ day: entry.performed_on, value: entry.load_kg }))}
+        number={(kg) => `${format.number(kg, { maximumFractionDigits: 2 })} kg`} />}
       <section className="panel section-panel">
         <div className="panel-heading"><h2>{t('liftHistory')}</h2></div>
         {entries.length ? (

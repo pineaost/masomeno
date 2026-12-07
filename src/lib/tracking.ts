@@ -1,4 +1,4 @@
-import { localFormDateTime, monthsBefore } from './dates.ts';
+import { chartPeriodStart, localFormDateTime } from './dates.ts';
 import { displayDistance, type DistanceUnit } from './units.ts';
 import type { StrengthEntry, TreadmillSession, WeightMeasurement } from './supabase/database';
 
@@ -40,7 +40,7 @@ export function weightPoints(records: WeightMeasurement[], timeZone = 'UTC') {
 
 export function weightPeriod(records: WeightMeasurement[], months: number, now: string, timeZone: string) {
   const today = localFormDateTime(now, timeZone).slice(0, 10);
-  const cutoff = months ? monthsBefore(today, months) : null;
+  const cutoff = chartPeriodStart(today, months);
   const points = weightPoints(cutoff === null ? records : records.filter(({ measured_at }) =>
     localFormDateTime(measured_at, timeZone).slice(0, 10) >= cutoff), timeZone);
   const first = points[0];

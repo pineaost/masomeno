@@ -1,8 +1,14 @@
 # Estado de MASOMENO
 
-**Consulta por fecha, medidas domésticas, repetición editable y peso inicial implementados en local.**
+**Etapas 1 y 2 implementadas en local.**
 
 ## Estado funcional
+
+- El registro muestra cuánto pesa una medida doméstica y el total aproximado de los ingredientes de una receta. Los fideos cocidos ofrecen plato de 175 g o plato abundante de 315 g. El Recetario conserva Fideos con aceite y agrega la variante con queso rallado, con porción estándar de 391 kcal o plato abundante de 704 kcal. Ñoquis, legumbres y aceite de oliva incorporan medidas adicionales. [Equivalencias y fuentes](NUTRITION_CATALOG.md#revisión-de-porciones-domésticas)
+
+- Hoy incorpora un gráfico desplegable con el consumo por día local y los cambios históricos del objetivo. Los días sin comidas quedan sin puntos y el total de hoy se señala como parcial. Fuerza y Cinta ofrecen el mismo control para consultar la carga en kg o la velocidad media de cada sesión. Los tres gráficos reutilizan los rangos de Evolución.
+- Las cuatro tarjetas de peso comparten la misma jerarquía numérica. Peso inicial y Peso objetivo abren sus editores con un lápiz. Repetir recupera hasta diez registros recientes.
+- Biblioteca suma el latón de 710 ml a la cerveza y la salchicha tipo Viena por gramos o unidad estimada de 45 g. [Referencia USDA para la salchicha](https://www.ars.usda.gov/ARSUserFiles/80400525/Data/SR27/reports/sr27fg07.pdf#page=145)
 
 - Hoy consulta otros días con el calendario de Comidas y muestra el objetivo vigente en la fecha elegida. Los campos de fecha de Registro, Evolución, Gym y Perfil usan el mismo selector. En Evolución, el lápiz edita el primer pesaje y la variación acumulada compara ese dato con el último pesaje.
 - Biblioteca incorpora cuatro empanadas al horno estimadas y medidas domésticas para arroz cocido, langostinos, bebidas y cortes. Los registros anteriores conservan la equivalencia archivada.
@@ -37,6 +43,10 @@
 
 ## Verificado
 
+- Etapa 2. Pasaron TypeScript, ESLint, 67 pruebas y el build. En Chrome a 1366 y 320 px, en ES, EN e IT, se comprobaron el Recetario, las medidas de Biblioteca, las cantidades fraccionarias, la distinción entre pasta seca y cocida, el guardado y el saldo de Hoy. Repetir conservó la composición archivada con PostgreSQL local y Supabase simulado.
+
+- Etapa 1. Pasaron TypeScript, ESLint, 66 pruebas y el build. En Chrome de escritorio (1366 px) y móvil con toque (320 px), se comprobaron el calendario, los gráficos y sus rangos, los editores de peso, los diez registros recientes y el guardado de las nuevas medidas. El recorrido usó PostgreSQL local y Supabase simulado. El gráfico de Hoy se comprobó también en inglés e italiano a 320 px.
+
 - Fecha, catálogo, repetición y peso inicial. Pasaron TypeScript, ESLint, 63 pruebas y el build. Chrome verificó los recorridos con PostgreSQL local a 1366 y 375 px, y los selectores de fecha se revisaron también a 320 px y en ES, EN e IT.
 - OK y borrado de comidas. En Chrome de escritorio y emulación móvil se confirmaron un bife y una receta por separado, se revisaron cantidades y etiquetas y se guardó el conjunto una sola vez en PostgreSQL local. Cancelar conservó la comida y Eliminar la quitó. La confirmación midió 181 px de alto y el formulario mantuvo sus 690 px en ambos tamaños probados.
 - Registrar comida. En Chrome de escritorio y emulación móvil se comprobó el contraste, la edición compacta y el guardado de una ensalada con atún y un bife como preparaciones separadas. Se verificaron las cantidades, las etiquetas y el historial con PostgreSQL local.
@@ -66,6 +76,8 @@
 ## Pendiente
 
 - Después de aplicar `20261126090000_repeat_preparations.sql` y sus dependencias, aplicar `20261130100000_food_household_measures.sql` y luego `20261130101000_customize_repeated_preparations.sql`. Ambas migraciones se probaron en PostgreSQL local.
+- Aplicar `20261207100000_stage_one_food_catalog.sql` después de `20261130101000_customize_repeated_preparations.sql`. Se probó en PostgreSQL local con registros anteriores y las nuevas unidades.
+- Aplicar `20261207101000_clarify_household_portions.sql` después de la migración de Etapa 1. Se verificaron localmente los valores guardados, la reaplicación y la conservación del historial.
 
 - Para habilitar la repetición estructurada en Supabase remoto queda pendiente aplicar `20261126090000_repeat_preparations.sql` después de las migraciones de alimentación anteriores. La migración se probó en PostgreSQL local.
 

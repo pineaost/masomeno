@@ -153,6 +153,9 @@ export async function RecipeDetail({ locale, recipe, entry, view, selections, fr
   const foodNames = Object.fromEntries(log.catalog.map((ref) => [ref.food_id, ref.food.names]));
   const lines = resolveRecipeDraft(recipe, draft, refs);
   const nutrition = lines && preparationNutrition(lines, refs);
+  const generousLines = !entry.part && recipe.generous_servings &&
+    resolveRecipeDraft(recipe, { ...draft, servings: recipe.generous_servings }, refs);
+  const generousNutrition = generousLines && preparationNutrition(generousLines, refs);
   const canLog = nutrition && log.recipes.some(({ id }) => id === recipe.id);
   const ingredients = recipeIngredients(recipe, entry.part).filter(({ position }) => draft.choices[position] !== 'omit');
   const number = (value: number) => format.number(value, { maximumFractionDigits: 1 });
@@ -178,6 +181,11 @@ export async function RecipeDetail({ locale, recipe, entry, view, selections, fr
         </Link>}
       </div>}
       {recipe.purchase_unit && <p className="section-copy">{t('recipes.purchaseEstimate')}</p>}
+      {generousLines && generousNutrition && <p className="section-copy">
+        {t('nutrition.plateLarge')} · {t('recipes.ingredientsTotalWeight', {
+          grams: format.number(generousLines.reduce((sum, line) => sum + line.grams, 0), { maximumFractionDigits: 0 }),
+        })} · ≈ {format.number(generousNutrition.kcal, { maximumFractionDigits: 0 })} kcal
+      </p>}
       {nutrition && <dl className="recipe-nutrients" aria-label={t('recipes.nutritionPerServing')}>
         {(['protein', 'carbs', 'fat'] as const).map((key) => <div key={key}>
           <dt>{t(`recipes.${key}`)}</dt><dd>{nutrition[key] === null ? '—' : `≈ ${number(nutrition[key])} g`}</dd>

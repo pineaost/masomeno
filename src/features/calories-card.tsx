@@ -4,12 +4,13 @@ import { Flame, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { RecordDialog } from '@/components/tracking-ui';
+import { useId, useState } from 'react';
+import { ChartToggle, RecordDialog } from '@/components/tracking-ui';
 import { localePath } from '@/i18n/config';
 import { readLocale } from '@/lib/auth-paths';
 import { calorieProgress } from '@/lib/calories';
 import type { FoodAvailability } from '@/lib/food';
+import { CalorieHistoryChart } from './calorie-history-chart';
 import { setCalorieGoal } from './food-actions';
 import { LogMealButton, useFoodDayRefresh, type FoodLogData } from './food-diary';
 import { DiaryCalendar } from './diary-calendar';
@@ -26,6 +27,8 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
   const locale = readLocale(useLocale());
   const router = useRouter();
   const [editingGoal, setEditingGoal] = useState(false);
+  const [showChart, setShowChart] = useState(false);
+  const chartId = useId();
   const ready = state === 'ready';
   const progress = ready ? calorieProgress(consumed, goal) : null;
   const displayGoal = progress ? goal : null;
@@ -37,7 +40,7 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
   const diary = localePath(locale, '/comidas') + (historical ? `?fecha=${day.date}` : '');
   useFoodDayRefresh(refreshAt);
 
-  return (
+  return <>
     <section className="calories-card" aria-labelledby="calories-title">
       <div className="calories-content">
         <div className="calories-top">
@@ -87,6 +90,7 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
           {ready && log && <LogMealButton key={day?.date} locale={locale} log={log} day={day?.date} />}
           <Link className="button secondary" href={diary} prefetch={false}>{home('seeMeals')}</Link>
           {day && <div className="calories-date">
+            <ChartToggle open={showChart} controls={chartId} onClick={() => setShowChart(!showChart)} />
             <DiaryCalendar date={day.date} today={day.today} onSelect={(date) =>
               router.push(homePath + (date === day.today ? '' : `?fecha=${date}`), { scroll: false })} />
           </div>}
@@ -99,5 +103,7 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
         <p className="section-copy">{food('goalHint')}</p>
       </RecordDialog>}
     </section>
-  );
+    {showChart && day && <CalorieHistoryChart id={chartId} locale={locale}
+      revision={`${day.today}:${day.date}:${consumed}:${goal}`} />}
+  </>;
 }

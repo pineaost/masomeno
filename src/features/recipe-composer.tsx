@@ -7,7 +7,8 @@ import type { Locale } from '@/i18n/config';
 import { localizedText } from '@/i18n/localized-text';
 import { foodAmount, foodQuantityGrams, maxMealLines, preferredFoodUnit, type CatalogFood, type FoodQuantity, type FoodSelection } from '@/lib/food';
 import { recipeEntries, recipeEntryDraft, recipeEntryKey, recipeEntryScore, recipeKinds } from '@/lib/recipe-catalog';
-import { recipeChoice, recipeIngredientChoice, recipeIngredients, recipePart, recipeVariation, type IngredientChoice, type RecipeDraft, type RecipeForLog } from '@/lib/recipe-composition';
+import { recipeChoice, recipeIngredientChoice, recipeIngredients, recipePart, recipeVariation, resolveRecipeDraft,
+  type IngredientChoice, type RecipeDraft, type RecipeForLog } from '@/lib/recipe-composition';
 
 import { CatalogPicker, HouseholdAmount, QuickAmounts, useFoodAmountLabel } from './food-picker';
 
@@ -54,7 +55,8 @@ export function RecipeFields({ recipe, draft, refs, locale, update, addable }: {
   const n = useTranslations('nutrition');
   const app = useTranslations('app');
   const format = useFormatter();
-  const [servingsInput, setServingsInput] = useState(() => String(draft.servings));
+  const servingNumber = (value: number) => format.number(value, { useGrouping: false, maximumFractionDigits: 2 });
+  const [servingsInput, setServingsInput] = useState(() => servingNumber(draft.servings));
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<
     { position: number; choice: IngredientChoice; measure?: FoodQuantity } |
@@ -66,6 +68,8 @@ export function RecipeFields({ recipe, draft, refs, locale, update, addable }: {
   const part = recipePart(recipe, draft);
   const variant = recipeVariation(recipe, draft);
   const variants = part ? [] : recipe.variants ?? [];
+  const generous = part ? null : recipe.generous_servings;
+  const grams = !recipe.purchase_unit && resolveRecipeDraft(recipe, draft, refs)?.reduce((sum, line) => sum + line.grams, 0);
   const additions = draft.additions ?? [];
   const slots = recipeIngredients(recipe, part).toSorted((a, b) => a.position - b.position);
   const hasEdits = [draft.choices, draft.quantities, draft.weights, draft.measures, draft.additions]
@@ -155,8 +159,16 @@ export function RecipeFields({ recipe, draft, refs, locale, update, addable }: {
         <input type="text" inputMode="decimal" maxLength={8}
           value={servingsInput} onChange={(event) => changeServings(event.target.value)} />
       </label>
-      <QuickAmounts values={[0.5, 1, 1.5, 2]} selected={draft.servings} onChange={(servings) => changeServings(String(servings))} />
+      {generous ? <div className="periods food-portions recipe-plate-sizes" role="group" aria-label={t('plateSize')}>
+        <button type="button" aria-pressed={draft.servings === 1} onClick={() => changeServings('1')}>{t('standardPlate')}</button>
+        <button type="button" aria-pressed={draft.servings === generous}
+          onClick={() => changeServings(servingNumber(generous))}>{n('plateLarge')}</button>
+      </div> : <QuickAmounts values={[0.5, 1, 1.5, 2]} selected={draft.servings}
+        onChange={(servings) => changeServings(servingNumber(servings))} />}
     </div>
+    {grams && <small className="section-copy">{t('ingredientsTotalWeight', {
+      grams: format.number(grams, { maximumFractionDigits: 0 }),
+    })}</small>}
     {recipe.purchase_unit && <small>{t('purchaseEstimate')}</small>}
     <details className="recipe-options recipe-customization">
       <summary onClick={(event) => { if (editing) event.preventDefault(); }}>{t('customize')}</summary>

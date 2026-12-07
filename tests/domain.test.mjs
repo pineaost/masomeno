@@ -1,8 +1,47 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { dailyConsumption, goalSpans } from '../src/lib/calorie-history.ts';
 import { calorieProgress } from '../src/lib/calories.ts';
-import { isCalendarDay, monthsBefore } from '../src/lib/dates.ts';
+import { chartExtent, observationSegments } from '../src/lib/chart-scale.ts';
+import { chartPeriodStart, isCalendarDay, monthsBefore } from '../src/lib/dates.ts';
 import { displayDistance, displayWeight, heightInFeetAndInches, weightInKg } from '../src/lib/units.ts';
+
+test('el consumo usa el día local y deja huecos entre días sin registros', () => {
+  const consumption = dailyConsumption([
+    { consumed_at: '2026-12-03T15:00:00Z', manual_kcal: 0, components: [] },
+    { consumed_at: '2026-12-02T01:15:00Z', manual_kcal: null, components: [{ kcal: 10.03 }, { kcal: 9.96 }] },
+    { consumed_at: '2026-12-01T23:00:00Z', manual_kcal: 1.03, components: [] },
+    { consumed_at: '2026-12-02T03:00:00Z', manual_kcal: 150, components: [] },
+  ], 'America/Argentina/Buenos_Aires');
+  assert.deepEqual(consumption, [
+    { day: '2026-12-01', value: 21.02 }, { day: '2026-12-02', value: 150 }, { day: '2026-12-03', value: 0 },
+  ]);
+  const points = [...consumption, { day: '2026-12-05', value: 1200 }];
+  assert.deepEqual(observationSegments(points), [[0, 1, 2], [3]]);
+  assert.deepEqual(chartExtent(points.slice(-1), []), { min: 1140, max: 1260, first: '2026-12-05', last: '2026-12-05' });
+});
+
+test('el objetivo empieza en su fecha efectiva y deja huecos cuando se quita', () => {
+  const changes = [
+    { effective_on: '2026-10-01', kcal: 1800 },
+    { effective_on: '2026-11-28', kcal: 1900 },
+    { effective_on: '2026-12-02', kcal: null },
+    { effective_on: '2026-12-05', kcal: 2050 },
+    { effective_on: '2026-12-08', kcal: 2100 },
+  ];
+  const today = '2026-12-07';
+  const spans = goalSpans(changes, today, chartPeriodStart(today, 1));
+  assert.deepEqual(spans, [
+    { day: '2026-11-07', end: '2026-11-28', value: 1800 },
+    { day: '2026-11-28', end: '2026-12-02', value: 1900 },
+    { day: '2026-12-05', end: today, value: 2050 },
+  ]);
+  assert.equal(goalSpans(changes, today, chartPeriodStart(today, 0))[0].day, '2026-10-01');
+  const bounds = chartExtent([{ day: '2026-12-04', value: 2200 }], spans);
+  assert.equal(bounds.first, '2026-11-07');
+  assert.equal(bounds.last, today);
+  assert.ok(bounds.min < 1800 && bounds.max > 2200);
+});
 
 test('la barra usa una escala fija y respeta ambos límites de la zona objetivo', () => {
   const cases = [

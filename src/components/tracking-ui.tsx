@@ -1,23 +1,24 @@
 'use client';
 
-import { Pencil, Plus } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { useRef, useState, useTransition, type FormEvent } from 'react';
+import { ChartNoAxesCombined, Pencil, Plus } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import { useLocalizedValidation } from '@/i18n/form-validation';
 import type { MutationResult, TrackingAction } from '@/lib/tracking';
 import { Dialog } from './dialog';
-import { chartBounds, trendSegments, type ChartPoint } from '@/lib/chart-scale';
+import { chartExtent, trendSegments, type ChartPoint, type ChartSpan } from '@/lib/chart-scale';
+import { calendarDate, chartPeriodStart } from '@/lib/dates';
 import { LineChart } from './line-chart';
 
 export function AddRecordButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return <button className="button primary" type="button" onClick={onClick}><Plus size={19} aria-hidden />{children}</button>;
 }
 
-export function EditRecordButton({ onClick, label }: { onClick: () => void; label: string }) {
+export function EditRecordButton({ onClick, label, compact = false }: { onClick: () => void; label: string; compact?: boolean }) {
   const t = useTranslations('tracking');
   return (
     <button className="icon-button" type="button" aria-label={t('editRecord', { label })} onClick={onClick}>
-      <Pencil size={18} aria-hidden />
+      <Pencil size={compact ? 15 : 18} aria-hidden />
     </button>
   );
 }
@@ -101,32 +102,102 @@ export function RecordDialog({ title, close, save, saveLabel, remove, removeProm
   );
 }
 
-export function RecordChart({ data, label, date, number, empty, padding }: {
+export function ChartToggle({ open, controls, onClick }: { open: boolean; controls: string; onClick: () => void }) {
+  const t = useTranslations('tracking');
+  const label = t(open ? 'hideChart' : 'showChart');
+  return <button type="button" className="button secondary chart-toggle" aria-label={label} title={label}
+    aria-expanded={open} aria-controls={open ? controls : undefined} onClick={onClick}>
+    <ChartNoAxesCombined size={18} aria-hidden />
+  </button>;
+}
+
+const chartPeriods = [
+  { key: 'month', months: 1 }, { key: 'threeMonths', months: 3 },
+  { key: 'sixMonths', months: 6 }, { key: 'all', months: 0 },
+] as const;
+
+export function ChartPeriods({ months, onChange }: { months: number; onChange: (months: number) => void }) {
+  const t = useTranslations('weight');
+  return <div className="periods chart-periods" role="group" aria-label={t('period')}>
+    {chartPeriods.map((period) => <button key={period.key} type="button" aria-pressed={months === period.months}
+      onClick={() => onChange(period.months)}>{t(period.key)}</button>)}
+  </div>;
+}
+
+export function TrainingChart({ id, label, data, today, number }: {
+  id: string; label: string; data: ChartPoint[]; today: string; number: (value: number) => string;
+}) {
+  const [months, setMonths] = useState(1);
+  const t = useTranslations('tracking');
+  const format = useFormatter();
+  const start = chartPeriodStart(today, months);
+  return <section className="panel section-panel" id={id}>
+    <div className="panel-heading"><h2>{label}</h2><ChartPeriods months={months} onChange={setMonths} /></div>
+    <RecordChart key={months} interactive data={data.filter(({ day }) => day <= today && (!start || day >= start))}
+      label={label} number={number} empty={t('noPeriodData')}
+      date={(day) => format.dateTime(calendarDate(day), { timeZone: 'UTC', dateStyle: 'medium' })} />
+  </section>;
+}
+
+export function RecordChart({ data, label, date, number, empty, padding, interactive = false, comparison }: {
   data: ChartPoint[];
   label: string;
   date: (day: string) => string;
   number: (value: number) => string;
   empty: string;
   padding?: number;
+  interactive?: boolean;
+  comparison?: {
+    targets: ChartSpan[]; goalAt: (day: string) => number | null; today: string; consumption: string; goal: string; partial: string;
+  };
 }) {
   const t = useTranslations('tracking');
-  if (data.length < 2) return <p className="empty-state">{empty}</p>;
+  const [active, setActive] = useState<number | null>(null);
+  const hintId = useId();
+  const targets = comparison?.targets;
+  const index = Math.min(active ?? data.length - 1, data.length - 1);
+  const point = data[index];
+  const goal = point && comparison?.goalAt(point.day);
+  const { min, max, first, last } = chartExtent(data, targets ?? [], padding);
+  if (!first || !last || (!interactive && data.length < 2)) return <p className="empty-state">{empty}</p>;
 
-  const { min, max } = chartBounds(data, padding);
   const hasTrend = trendSegments(data).length > 0;
   return (
     <figure>
-      <div className="progress-plot record-plot">
+      <div className="progress-plot record-plot" tabIndex={interactive && point ? 0 : undefined}
+        role={interactive && point ? 'group' : undefined} aria-label={interactive && point ? label : undefined}
+        aria-describedby={interactive && point ? hintId : undefined}
+        onKeyDown={interactive && point ? (event) => {
+          const next = event.key === 'ArrowLeft' ? index - 1 : event.key === 'ArrowRight' ? index + 1
+            : event.key === 'Home' ? 0 : event.key === 'End' ? data.length - 1 : null;
+          if (next === null) return;
+          event.preventDefault();
+          setActive(Math.max(0, Math.min(next, data.length - 1)));
+        } : undefined}>
         <div className="chart-axis" aria-hidden>
           {min === max
             ? <><span /><span>{number(min)}</span><span /></>
             : <><span>{number(max)}</span><span>{number((max + min) / 2)}</span><span>{number(min)}</span></>}
         </div>
-        <LineChart data={data} label={label} padding={padding} />
-        <span className="record-date">{date(data[0].day)}</span>
-        <span className="record-date record-date-end">{date(data[data.length - 1].day)}</span>
+        <LineChart data={data} label={label} padding={padding} targets={targets}
+          selection={interactive && point ? { index, select: setActive } : undefined} />
+        <span className="record-date">{date(first)}</span>
+        {first !== last && <span className="record-date record-date-end">{date(last)}</span>}
       </div>
-      {hasTrend && (
+      {comparison && <div className="chart-legend calorie-chart-legend">
+        <span>{comparison.consumption}</span>{!!targets?.length && <span>{comparison.goal}</span>}
+      </div>}
+      {interactive && point && <>
+        <span className="sr-only" id={hintId}>{t('inspectChart')}</span>
+        <p className="chart-readout" role="status">
+          <time dateTime={point.day}>{date(point.day)}</time>
+          <strong>{comparison ? `${comparison.consumption} · ` : ''}{number(point.value)}</strong>
+          {goal != null && <span>{comparison?.goal} · {number(goal)}</span>}
+          {comparison?.today === point.day && <span>{comparison.partial}</span>}
+        </p>
+      </>}
+      {interactive && !point && <p className="empty-state">{empty}</p>}
+      {!comparison && hasTrend && (
         <figcaption className="chart-legend">
           <span>{t('measurements')}</span><span>{t('smoothed')}</span>
         </figcaption>

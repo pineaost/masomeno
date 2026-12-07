@@ -131,7 +131,7 @@ export type Database = {
         Relationships: [];
       };
       recipes: {
-        Row: RecipeSummary & Pick<RecipeForLog, 'base_servings' | 'variants' | 'purchase_unit' | 'parts' | 'kind'> & {
+        Row: RecipeSummary & Pick<RecipeForLog, 'base_servings' | 'variants' | 'purchase_unit' | 'parts' | 'kind' | 'generous_servings'> & {
           instructions: Partial<FoodNames>; published: boolean;
         };
         Insert: never;

@@ -54,6 +54,7 @@ export type RecipeForLog = {
   parts?: RecipePart[];
   kind?: RecipeKind;
   purchase_unit?: 'slice' | 'unit' | null;
+  generous_servings?: number | null;
 };
 export type PreparationInput = {
   name: string;

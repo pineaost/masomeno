@@ -6,7 +6,7 @@ import { useId, useMemo, useState } from 'react';
 import type { Locale } from '@/i18n/config';
 import { localizedText } from '@/i18n/localized-text';
 import { catalogChoices } from '@/lib/catalog-search';
-import { foodAmount, packageFractionGrams, preferredFoodUnit, quickFoodAmounts, usableFood,
+import { foodAmount, packageFractionGrams, portionInGrams, preferredFoodUnit, quickFoodAmounts, usableFood,
   type CatalogFood, type FoodUnit, type Portion } from '@/lib/food';
 
 export function useFoodAmountLabel() {
@@ -14,9 +14,9 @@ export function useFoodAmountLabel() {
   const locale = useLocale();
   const format = useFormatter();
   return (amount: number, unit: FoodUnit) => {
-    if (amount >= 1 && (unit === 'unit' || unit === 'plate')) {
-      return t(unit === 'unit' ? 'countUnits' : 'countPlates', { count: amount });
-    }
+    if (amount >= 1 && unit === 'unit') return t('countUnits', { count: amount });
+    if (amount >= 1 && unit === 'plate') return t('countPlates', { count: amount });
+    if (amount >= 1 && unit === 'plateLarge') return t('countLargePlates', { count: amount });
     const label = unit === 'g' || unit === 'ml' ? unit : unit === 'liter' ? 'L' : t(unit).toLocaleLowerCase(locale);
     return `${format.number(amount, { useGrouping: 'always', maximumFractionDigits: 2 })} ${label}`;
   };
@@ -100,6 +100,7 @@ export function HouseholdAmount({ food, amount, unit, grams, onChange, historica
 }) {
   const t = useTranslations('nutrition');
   const format = useFormatter();
+  const amountLabel = useFoodAmountLabel();
   const [netWeight, setNetWeight] = useState('');
   const biscuit = food.food.category.id === 'biscuits';
   const quickAmounts = biscuit && unit === 'unit' ? [1, 3, 6] : quickFoodAmounts(unit);
@@ -108,6 +109,7 @@ export function HouseholdAmount({ food, amount, unit, grams, onChange, historica
     ...(historicalUnit && historicalUnit !== 'g' ? [historicalUnit] : []),
   ]);
   const volume = measures.has('ml');
+  const equivalent = !volume && unit !== 'g' ? portionInGrams(1, unit, food) : null;
   return <>
     <div className="food-field-pair">
       <label>{t(unit === 'g' ? 'amountGrams' : 'amount')}
@@ -124,6 +126,9 @@ export function HouseholdAmount({ food, amount, unit, grams, onChange, historica
         </select>
       </label>}
     </div>
+    {equivalent !== null && <small className="section-copy">
+      {t('measureEquivalence', { measure: amountLabel(1, unit), grams: format.number(equivalent, { maximumFractionDigits: 2 }) })}
+    </small>}
     <QuickAmounts values={quickAmounts} selected={foodAmount(amount) ?? 0} onChange={(value) => onChange(String(value), unit)} />
     {biscuit && <details className="recipe-options">
       <summary>{t('packageFraction')}</summary>

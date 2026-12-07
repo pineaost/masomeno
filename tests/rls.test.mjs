@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { catalogChoices } from '../src/lib/catalog-search.ts';
-import { isFoodUnit, localFoodDay, parseMeal, parseMealDetails, portionInGrams } from '../src/lib/food.ts';
+import { foodQuantityGrams, isFoodUnit, localFoodDay, parseMeal, parseMealDetails, portionInGrams } from '../src/lib/food.ts';
 import { ingredientNameKey, readRecipeView, recipeAvailability, recipeEntries, recipeEntryDraft, recipeEntryScore } from '../src/lib/recipe-catalog.ts';
 import { preparationNutrition, recipeCaloriesPerServing, resolveRecipeDraft } from '../src/lib/recipe-composition.ts';
 import { parseStrength, parseTreadmill } from '../src/lib/tracking-fields.ts';
@@ -1182,6 +1182,102 @@ test('el recetario ampliado publica platos, partes y variantes completas con reg
     await as(bob);
     await assert.rejects(repeat(), { code: '40001' });
     await as(alice);
+  });
+
+  await t.test('el latón equivale a 710 ml y la salchicha admite gramos y unidades fraccionarias', async () => {
+    const before = await rows("select id, additional_portions from public.food_references where id = 'beer-prepared'");
+    const preserved = await rows('select id, preparations from public.meals order by id');
+    await db.exec('reset role');
+    await apply('20261207100000_stage_one_food_catalog.sql');
+    await as(alice);
+    const [beer, sausage] = await rows(`
+      select id, portion_unit, portion_grams::float, additional_portions, kcal_per_100g::float
+      from public.food_references where id in ('beer-prepared', 'vienna-sausage-prepared') order by id
+    `);
+    assert.deepEqual(beer.additional_portions, { ...before[0].additional_portions, can710: 713.0388 });
+    assert.equal(sausage.portion_grams, 45);
+    assert.equal(sausage.kcal_per_100g, 305);
+    const portions = [[beer, .5, 'can710', 355], [beer, 1, 'can710', 710], [beer, 2, 'can710', 1420],
+      [sausage, .5, 'unit', 22.5], [sausage, 1, 'unit', 45], [sausage, 3, 'unit', 135], [sausage, 100, 'g', 100]];
+    const groups = portions.map(([ref, servings, measureUnit, equivalent]) => {
+      const grams = foodQuantityGrams({ amount: String(servings), unit: measureUnit }, ref);
+      assert.equal(grams, foodQuantityGrams({ amount: String(equivalent), unit: ref === beer ? 'ml' : 'g' }, ref));
+      return { name: ref.id, servings, measureUnit, ingredients: [{ referenceId: ref.id, grams }] };
+    });
+    const [{ id }] = await rows(
+      "select public.masomeno_save_preparations('lunch','2020-11-28T15:00Z',null,$1) as id", [JSON.stringify(groups)],
+    );
+    const [{ preparations }] = await rows('select preparations from public.meals where id = $1', [id]);
+    assert.deepEqual(preparations.map((group) => [group.ingredients[0].grams, group.kcal]),
+      [[356.52,153.30],[713.04,306.61],[1426.08,613.21],[22.5,68.63],[45,137.25],[135,411.75],[100,305]]);
+    assert.deepEqual(await rows('select id, preparations from public.meals where id <> $1 order by id', [id]), preserved);
+  });
+
+  await t.test('las porciones distinguen pasta seca, pasta cocida y plato abundante sin alterar lo repetido', async () => {
+    const old = recipeIndex.get(id(214));
+    const base = recipeEntryDraft(old, recipeEntries(old)[0]);
+    const oldIngredients = resolveRecipeDraft(old, base, refs);
+    const originalMeal = await save([{ name: 'Fideos de casa', servings: 1, ingredients: oldIngredients }]);
+    const [original] = await snapshot(originalMeal);
+    assert.deepEqual(original.ingredients.map(({ grams, kcal }) => [grams, kcal]), [[175,276.5],[7,61.88]]);
+
+    const migration = '20261207101000_clarify_household_portions.sql';
+    await db.exec('reset role');
+    await apply(migration);
+    const readPortions = () => rows(`
+      select r.id, r.portion_unit, r.portion_grams, r.additional_portions, r.source_description
+      from public.food_references r where r.id in ('wheat-pasta-cooked','potato-gnocchi-cooked','lentils-cooked',
+      'chickpeas-cooked','olive-oil-prepared') order by r.id
+    `);
+    const portions = await readPortions();
+    await apply(migration);
+    assert.deepEqual(await readPortions(), portions);
+    await as(alice);
+    const [recipe] = await rows(`
+      select r.*, r.generous_servings::float,
+        (select jsonb_agg(i order by i.position) from public.recipe_ingredients i where i.recipe_id = r.id) as ingredients,
+        (select jsonb_agg(a) from public.recipe_ingredient_alternatives a where a.recipe_id = r.id) as alternatives
+      from public.recipes r where r.id = $1
+    `, [id(214)]);
+    const updated = new Map((await rows('select * from public.food_references')).map((ref) => [ref.id, ref]));
+    const entries = recipeEntries(recipe);
+    assert.equal(entries.length, 3);
+    const withCheese = recipeEntryDraft(recipe, entries.find((entry) => entry.names.es === 'Fideos con aceite y queso rallado'));
+    const servings = recipe.generous_servings;
+    const plate = resolveRecipeDraft(recipe, withCheese, updated);
+    const large = resolveRecipeDraft(recipe, { ...withCheese, servings }, updated);
+    assert.deepEqual(resolveRecipeDraft(recipe, base, updated), oldIngredients);
+    assert.deepEqual(plate.map(({ grams }) => grams), [175,7,12.5]);
+    assert.deepEqual(large.map(({ grams }) => grams), [315,12.6,22.5]);
+    assert.equal(preparationNutrition(plate, updated).kcal, 390.88);
+    assert.equal(preparationNutrition(large, updated).kcal, 703.58);
+    const cooked = updated.get('wheat-pasta-cooked');
+    const dry = updated.get('wheat-pasta-raw');
+    assert.equal(dry.portion_unit, null);
+    assert.equal(preparationNutrition([{ referenceId: dry.id, grams: 100 }], updated).kcal, 371);
+    assert.equal(preparationNutrition([{ referenceId: cooked.id, grams: 100 }], updated).kcal, 158);
+    const measured = (referenceId, amount, measureUnit) => ({
+      name: referenceId, servings: Number(amount.replace(',', '.')), measureUnit,
+      ingredients: [{ referenceId, grams: foodQuantityGrams({ amount, unit: measureUnit }, updated.get(referenceId)) }],
+    });
+    const saved = await save([
+      { name: entries[2].names.es, servings, ingredients: large },
+      measured(cooked.id, '1', 'plate'), measured(cooked.id, '0,5', 'plateLarge'),
+      measured('olive-oil-prepared', '1', 'tablespoon'), measured('olive-oil-prepared', '0,5', 'teaspoon'),
+      measured('grated-hard-cheese-prepared', '2', 'tablespoon'),
+      measured('potato-gnocchi-cooked', '1', 'serving'), measured('potato-gnocchi-cooked', '1', 'plate'),
+      measured('lentils-cooked', '1', 'plate'), measured('chickpeas-cooked', '1', 'plate'),
+    ]);
+    const recorded = await snapshot(saved);
+    assert.deepEqual(recorded.map((group) => group.kcal), [703.58,276.5,248.85,119.34,19.89,42,191.1,294,174,246]);
+    assert.deepEqual(recorded.slice(1).map((group) => group.ingredients[0].grams), [175,157.5,13.5,2.25,10,130,200,150,150]);
+    const [{ total }] = await rows('select sum(kcal)::float as total from public.meal_components where meal_id = $1', [saved]);
+    assert.equal(total, 2315.26);
+    const [{ id: repeated }] = await rows("select public.masomeno_repeat_preparations('dinner','2020-11-28T22:00Z',null,'es',$1) as id",
+      [JSON.stringify([{ type: 'repeat', sourceMeal: originalMeal, index: 0, original, amount: '1' }])]);
+    assert.deepEqual(await snapshot(repeated), [original]);
+    assert.deepEqual(await snapshot(originalMeal), [original]);
+    assert.deepEqual(await snapshot(oldGnocchi), oldGnocchiSnapshot);
   });
 
   await t.test('las modalidades conservan categoría, día local y etiquetas al editar', async () => {

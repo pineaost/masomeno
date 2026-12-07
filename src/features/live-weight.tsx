@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Dialog } from '@/components/dialog';
 import { PageHeading } from '@/components/page-heading';
-import { AddRecordButton, EditRecordButton, RecordChart, RecordDialog } from '@/components/tracking-ui';
+import { AddRecordButton, ChartPeriods, EditRecordButton, RecordChart, RecordDialog } from '@/components/tracking-ui';
 import type { Locale } from '@/i18n/config';
 import { localFormDateTime } from '@/lib/dates';
 import type { WeightMeasurement } from '@/lib/supabase/database';
@@ -13,11 +13,6 @@ import { weightPeriod, weightSummary } from '@/lib/tracking';
 import { displayWeight, type WeightUnit } from '@/lib/units';
 import { deleteWeighIn, saveInitialWeight, saveWeighIn, saveWeightGoal } from './tracking-actions';
 import { DateField } from './diary-calendar';
-
-const periods = [
-  { key: 'month', months: 1 }, { key: 'threeMonths', months: 3 },
-  { key: 'sixMonths', months: 6 }, { key: 'all', months: 0 },
-] as const;
 
 type Props = {
   locale: Locale;
@@ -89,29 +84,23 @@ export function LiveWeight({ locale, records, goal, timeZone, unit, now }: Props
           <dt>{t('change')}</dt>
           <dd>{records.length >= 2 && summary ? <>{number(summary.change, true)} <small>{unit}</small></> : '—'}</dd>
         </div>
-        <div className="panel stat weight-stat-secondary">
+        <div className="panel stat weight-stat-editable">
           <dt>{t('initial')}</dt>
-          <dd className="weight-initial">{summary ? `${number(summary.first)} ${unit}` : '—'}
-            {first && <EditRecordButton label={t('initial')} onClick={() => setModal('initial')} />}
+          <dd>{summary ? <>{number(summary.first)} <small>{unit}</small></> : '—'}
+            {first && <EditRecordButton compact label={t('initial')} onClick={() => setModal('initial')} />}
           </dd>
         </div>
-        <div className="panel stat weight-stat-secondary">
+        <div className="panel stat weight-stat-editable">
           <dt>{t('target')}</dt>
-          <dd>{goal === null ? '—' : `${number(goal)} ${unit}`}</dd>
-          <dd><button className="text-link" type="button" onClick={() => setModal('goal')}>
-            {tracking(goal === null ? 'setGoal' : 'editGoal')}
-          </button></dd>
+          <dd>{goal === null ? '—' : <>{number(goal)} <small>{unit}</small></>}
+            <EditRecordButton compact label={t('target')} onClick={() => setModal('goal')} />
+          </dd>
         </div>
       </dl>
       <section className="panel section-panel">
         <div className="panel-heading">
           <h2>{t('trend')}</h2>
-          <div className="periods" role="group" aria-label={t('period')}>
-            {periods.map((period) => (
-              <button key={period.key} type="button" aria-pressed={months === period.months}
-                onClick={() => setMonths(period.months)}>{t(period.key)}</button>
-            ))}
-          </div>
+          <ChartPeriods months={months} onChange={setMonths} />
         </div>
         <RecordChart data={chart} label={tracking('weightChart')} date={date} number={(kg) => `${number(kg)} ${unit}`} empty={t('emptyTrend')} padding={5} />
       </section>

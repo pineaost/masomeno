@@ -75,7 +75,9 @@ export function MealItems({ locale, catalog, recipes, refs, items, effectiveItem
       return unit ? amountLabel(item.amount, unit) : r('servings', { count: foodAmount(item.amount) ?? 0 });
     }
     if (item.type === 'food') return amountLabel(item.amount, item.unit);
-    const unit = recipeFor(item.recipe.recipeId)?.purchase_unit;
+    const recipe = recipeFor(item.recipe.recipeId);
+    if (!item.recipe.part && item.recipe.servings === recipe?.generous_servings) return t('plateLarge');
+    const unit = recipe?.purchase_unit;
     return unit ? amountLabel(String(item.recipe.servings), unit) : r('servings', { count: item.recipe.servings });
   };
 

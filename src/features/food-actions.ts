@@ -8,7 +8,7 @@ import { localizedText } from '@/i18n/localized-text';
 import { catalogMealName } from '@/lib/meal-label';
 import { maxMealLines, parseCalorieGoal, parseMeal, parseMealDetails } from '@/lib/food';
 import { foodPreparation, parseMealItems, repeatedCustomLines, type CustomizedRepeat, type MealDraftItem, type RepeatedItem } from '@/lib/meal-composition';
-import { foodSession } from '@/lib/food-data';
+import { foodSession, loadCalorieHistory } from '@/lib/food-data';
 import { ingredientNameKey, parsePersonalIngredient, type FridgeStatus } from '@/lib/recipe-catalog';
 import { draftRecipeName, parseRecipeDrafts, parseRecordedPortions, resolveRecipeDraft,
   type PreparationInput, type PreparationSnapshot } from '@/lib/recipe-composition';
@@ -120,6 +120,10 @@ export async function deleteMeal(locale: Locale, id: string): Promise<MutationRe
   if (!session) return 'unavailable';
   const result = await session.supabase.from('meals').delete().eq('id', id).eq('user_id', session.id).select('id').maybeSingle();
   return finish(locale, result, ['', '/comidas']);
+}
+
+export async function fetchCalorieHistory(locale: Locale) {
+  return loadCalorieHistory(readLocale(locale));
 }
 
 export async function setCalorieGoal(locale: Locale, fields: FormData): Promise<MutationResult> {
