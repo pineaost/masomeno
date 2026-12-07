@@ -6,8 +6,9 @@ import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import { useLocalizedValidation } from '@/i18n/form-validation';
 import type { MutationResult, TrackingAction } from '@/lib/tracking';
 import { Dialog } from './dialog';
-import { chartExtent, trendSegments, type ChartPoint, type ChartSpan } from '@/lib/chart-scale';
+import { chartScale, trendSegments, type ChartPoint, type ChartSpan } from '@/lib/chart-scale';
 import { calendarDate, chartPeriodStart } from '@/lib/dates';
+import { displayWeight, type WeightUnit } from '@/lib/units';
 import { LineChart } from './line-chart';
 
 export function AddRecordButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
@@ -139,13 +140,13 @@ export function TrainingChart({ id, label, data, today, number }: {
   </section>;
 }
 
-export function RecordChart({ data, label, date, number, empty, padding, interactive = false, comparison }: {
+export function RecordChart({ data, label, date, number, empty, weightUnit, interactive = false, comparison }: {
   data: ChartPoint[];
   label: string;
   date: (day: string) => string;
   number: (value: number) => string;
   empty: string;
-  padding?: number;
+  weightUnit?: WeightUnit;
   interactive?: boolean;
   comparison?: {
     targets: ChartSpan[]; goalAt: (day: string) => number | null; today: string; consumption: string; goal: string; partial: string;
@@ -158,7 +159,9 @@ export function RecordChart({ data, label, date, number, empty, padding, interac
   const index = Math.min(active ?? data.length - 1, data.length - 1);
   const point = data[index];
   const goal = point && comparison?.goalAt(point.day);
-  const { min, max, first, last } = chartExtent(data, targets ?? [], padding);
+  const scale = chartScale(data, targets ?? [], comparison ? 'calories' : weightUnit ? 'weight' : 'training',
+    weightUnit ? displayWeight(1, weightUnit) : 1);
+  const { first, last } = scale;
   if (!first || !last || (!interactive && data.length < 2)) return <p className="empty-state">{empty}</p>;
 
   const hasTrend = trendSegments(data).length > 0;
@@ -175,11 +178,9 @@ export function RecordChart({ data, label, date, number, empty, padding, interac
           setActive(Math.max(0, Math.min(next, data.length - 1)));
         } : undefined}>
         <div className="chart-axis" aria-hidden>
-          {min === max
-            ? <><span /><span>{number(min)}</span><span /></>
-            : <><span>{number(max)}</span><span>{number((max + min) / 2)}</span><span>{number(min)}</span></>}
+          {scale.ticks.map((value) => <span key={value}>{number(value)}</span>)}
         </div>
-        <LineChart data={data} label={label} padding={padding} targets={targets}
+        <LineChart data={data} label={label} scale={scale} targets={targets}
           selection={interactive && point ? { index, select: setActive } : undefined} />
         <span className="record-date">{date(first)}</span>
         {first !== last && <span className="record-date record-date-end">{date(last)}</span>}

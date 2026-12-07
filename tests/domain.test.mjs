@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dailyConsumption, goalSpans } from '../src/lib/calorie-history.ts';
 import { calorieProgress } from '../src/lib/calories.ts';
-import { chartExtent, observationSegments } from '../src/lib/chart-scale.ts';
+import { chartExtent, chartScale, observationSegments } from '../src/lib/chart-scale.ts';
 import { chartPeriodStart, isCalendarDay, monthsBefore } from '../src/lib/dates.ts';
 import { displayDistance, displayWeight, heightInFeetAndInches, weightInKg } from '../src/lib/units.ts';
 
@@ -41,6 +41,33 @@ test('el objetivo empieza en su fecha efectiva y deja huecos cuando se quita', (
   assert.equal(bounds.first, '2026-11-07');
   assert.equal(bounds.last, today);
   assert.ok(bounds.min < 1800 && bounds.max > 2200);
+});
+
+test('el eje calórico escala con los consumos y objetivos y usa marcas enteras regulares', () => {
+  const points = [{ day: '2026-12-05', value: 0 }, { day: '2026-12-06', value: 1799.75 }];
+  assert.deepEqual(chartScale(points, [], 'calories').ticks, [2000, 1500, 1000, 500, 0]);
+  const targets = [{ day: '2026-12-02', end: '2026-12-07', value: 3500 }];
+  const { min, max, first, last, ticks } = chartScale(points, targets, 'calories');
+  assert.deepEqual([min, first, last], [0, '2026-12-02', '2026-12-07']);
+  assert.ok(max > 3500 && ticks.length >= 5 && ticks.length <= 7);
+  assert.ok(ticks.every((tick) => tick % 250 === 0));
+  assert.ok(ticks.slice(1).every((tick, index) => ticks[index] - tick === ticks[0] - ticks[1]));
+  assert.equal(points[1].value, 1799.75);
+});
+
+test('peso y entrenamiento ajustan las marcas en sus unidades y conservan márgenes', () => {
+  const weights = [{ day: '2026-12-05', value: 79.45 }, { day: '2026-12-06', value: 79.65, trend: 79.39 }];
+  for (const unit of ['kg', 'lb']) {
+    const scale = chartScale(weights, [], 'weight', displayWeight(1, unit));
+    assert.ok(scale.min <= 78.39 && scale.max >= 80.65);
+    assert.ok(scale.ticks.length >= 4 && scale.ticks.length <= 6);
+    assert.ok(scale.ticks.every((tick) => Math.abs(displayWeight(tick, unit) * 2 - Math.round(displayWeight(tick, unit) * 2)) < 1e-9));
+  }
+  const loads = [{ day: '2026-12-05', value: 9.95 }, { day: '2026-12-06', value: 10 }];
+  assert.deepEqual(chartScale(loads, [], 'training').ticks, [10.02, 10, 9.98, 9.96, 9.94]);
+  const speed = [{ day: '2026-12-06', value: 15 }];
+  assert.deepEqual(chartScale(speed, [], 'training').ticks, [16, 15.5, 15, 14.5, 14]);
+  assert.deepEqual(chartScale([{ ...speed[0], value: 0 }], [], 'training').ticks, [0.2, 0.15, 0.1, 0.05, 0]);
 });
 
 test('la barra usa una escala fija y respeta ambos límites de la zona objetivo', () => {

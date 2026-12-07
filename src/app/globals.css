@@ -426,7 +426,7 @@ h2 { font-size: 1.125rem; font-weight: 800; letter-spacing: -.025em; line-height
 .stat small { font-weight: 700; color: var(--muted); font-size: .875rem; }
 .periods { display: flex; flex-wrap: wrap; }
 .progress-plot { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 5px; align-items: stretch; margin-block: 14px 4px; }
-.chart-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+.chart-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: .75rem; line-height: 1.4; color: var(--muted); }
 .progress-caption { margin-left: 43px; }
 .history li { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 .history li + li { border-top: 1px solid var(--line); }
@@ -632,7 +632,12 @@ h2 { font-size: 1.125rem; font-weight: 800; letter-spacing: -.025em; line-height
 .chart-goal { stroke-width: 2; stroke-dasharray: 5 3; }
 .chart-goal-dot { stroke-width: 5; }
 .chart-selected { stroke-width: 9; }
-.chart-selected.chart-consumption { stroke: var(--chart-consumption); }
+.calorie-plot { position: relative; min-width: 0; }
+.calorie-point {
+  position: absolute; width: 8px; height: 8px; border: 1.5px solid var(--chart-consumption);
+  border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
+}
+.calorie-point-active { width: 10px; height: 10px; border-width: 2px; }
 .chart-readout { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; font-size: .8125rem; color: var(--muted); }
 @media (max-width: 360px) {
   .chart-periods button { padding-inline: 6px; }

@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { LineChart } from '@/components/line-chart';
 import { PageHeading } from '@/components/page-heading';
+import { chartScale } from '@/lib/chart-scale';
 import { calendarDate, monthsBefore } from '@/lib/dates';
 import { useUnit } from '@/lib/preferences';
 import { displayWeight } from '@/lib/units';
@@ -27,9 +28,8 @@ export function Progress() {
   const current = weights[weights.length - 1].kg;
   const limit = months ? monthsBefore(demoDay, months) : null;
   const data = weights.filter((entry) => !limit || entry.day >= limit);
-  const values = data.map(({ kg }) => kg);
-  const max = Math.max(...values) + 5;
-  const min = Math.min(...values) - 5;
+  const points = data.map(({ day, kg }) => ({ day, value: kg }));
+  const scale = chartScale(points, [], 'weight', displayWeight(1, unit));
   const stats = [
     { key: 'initial', kg: initial },
     { key: 'current', kg: current },
@@ -69,9 +69,9 @@ export function Progress() {
           <figure>
             <div className="progress-plot">
               <div className="chart-axis" aria-hidden>
-                {[max, (max + min) / 2, min].map((kg, index) => <span key={index}>{weightText(kg)}</span>)}
+                {scale.ticks.map((kg) => <span key={kg}>{weightText(kg)}</span>)}
               </div>
-              <LineChart data={data.map(({ day, kg }) => ({ day, value: kg }))} label={t('chartLabel')} padding={5} />
+              <LineChart data={points} label={t('chartLabel')} scale={scale} />
             </div>
             <figcaption className="progress-caption">
               <span>{dateText(data[0].day)}</span><span>{dateText(data[data.length - 1].day)}</span>

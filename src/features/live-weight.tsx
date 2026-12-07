@@ -102,7 +102,7 @@ export function LiveWeight({ locale, records, goal, timeZone, unit, now }: Props
           <h2>{t('trend')}</h2>
           <ChartPeriods months={months} onChange={setMonths} />
         </div>
-        <RecordChart data={chart} label={tracking('weightChart')} date={date} number={(kg) => `${number(kg)} ${unit}`} empty={t('emptyTrend')} padding={5} />
+        <RecordChart data={chart} label={tracking('weightChart')} date={date} number={(kg) => `${number(kg)} ${unit}`} empty={t('emptyTrend')} weightUnit={unit} />
       </section>
       <section className="panel section-panel">
         <div className="panel-heading">

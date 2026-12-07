@@ -31,8 +31,8 @@ export function LiveTreadmill({ locale, records, timeZone, unit }: {
       <Link href={localePath(locale, '/gym')} prefetch={false} className="text-link">{nav('gym')}</Link>
       <PageHeading title={gym('treadmill')}>
         <div className="tracking-inline-actions">
-          <AddRecordButton onClick={() => setModal('new')}>{t('newRun')}</AddRecordButton>
           <ChartToggle open={showChart} controls={chartId} onClick={() => setShowChart(!showChart)} />
+          <AddRecordButton onClick={() => setModal('new')}>{t('newRun')}</AddRecordButton>
         </div>
       </PageHeading>
       {showChart && <TrainingChart id={chartId} label={t('runChart')}

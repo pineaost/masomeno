@@ -34,7 +34,7 @@
 - Mi heladera muestra todos los ingredientes que coinciden con los filtros. Conserva los estados y los ingredientes personales por cuenta.
 - El Recetario ofrece búsqueda, filtros de tipo e intensidad, y fichas de preparaciones y variantes en ES, EN e IT. Prioriza las que se pueden hacer según Mi heladera y mantiene visibles las demás. El catálogo tiene 222 alimentos y 306 referencias. [Etapa B](RECIPE_CANDIDATES.md#etapa-b) · [Fuentes y modelo](NUTRITION_CATALOG.md#preparaciones-y-comidas-compradas)
 - El formulario de comidas mantiene su geometría al filtrar resultados y se ajusta al área visible. La confirmación de borrado adapta su altura al contenido. Los controles secundarios usan texto petróleo sobre fondos claros y las acciones destructivas se distinguen en rojo. Personalizar ingredientes permite sustituir, ajustar y sumar alimentos de Biblioteca dentro de la misma preparación. El botón rojo quita ingredientes originales o agregados con un toque. El total calórico se actualiza al quitarlos o al confirmar una edición. Cada receta arranca con su composición base, independiente de Mi heladera. El historial conserva el detalle y escala los ingredientes guardados al editar porciones. El guardado reutiliza las funciones existentes de Supabase.
-- Evolución conserva tres pesajes visibles y abre el historial completo con edición y eliminación confirmada. La tendencia usa una media de siete días locales y el eje agrega 5 kg por extremo. Cinta y fuerza usan márgenes relativos.
+- Evolución conserva tres pesajes visibles y abre el historial completo con edición y eliminación confirmada. La tendencia usa una media de siete días locales. Los ejes verticales de calorías, peso, fuerza y cinta usan intervalos redondeados y márgenes que se adaptan al rango visible. Los consumos de Hoy se marcan con círculos huecos y, en Gym, el gráfico se abre desde el ícono a la izquierda del botón de registro.
 - El login muestra «¿Comiste bien? ¿Entrenaste?» sobre la carita y Masomeno, con traducciones en inglés e italiano. El botón de acceso muestra la G oficial de Google. [Recurso de Google Identity](https://developers.google.com/identity/branding-guidelines)
 
 ## Criterios para las próximas etapas
@@ -42,6 +42,8 @@
 - Las cantidades y medidas domésticas son orientativas. Mi heladera registra disponibilidad sin inventario. [Criterios de porciones](ROADMAP.md#ingredientes-disponibles-y-porciones)
 
 ## Verificado
+
+- Ajustes de gráficos. Pasaron TypeScript, ESLint, 22 pruebas pertinentes y el build. En Chrome a 1366 y 320 px verifiqué el espaciado de los ejes, el orden de los botones de Gym y los valores exactos del gráfico calórico al señalar puntos con mouse, toque y teclado. El recorrido usó datos de prueba locales.
 
 - Etapa 2. Pasaron TypeScript, ESLint, 67 pruebas y el build. En Chrome a 1366 y 320 px, en ES, EN e IT, se comprobaron el Recetario, las medidas de Biblioteca, las cantidades fraccionarias, la distinción entre pasta seca y cocida, el guardado y el saldo de Hoy. Repetir conservó la composición archivada con PostgreSQL local y Supabase simulado.
 

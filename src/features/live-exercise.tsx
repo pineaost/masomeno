@@ -52,8 +52,8 @@ export function LiveExercise({ locale, exercise, entries, unit, timeZone }: {
       <Link href={gymPath} prefetch={false} className="text-link">{nav('gym')}</Link>
       <PageHeading title={exercise.name}>
         <div className="tracking-inline-actions">
-          <AddRecordButton onClick={() => setModal('new')}>{t('newLoad')}</AddRecordButton>
           <ChartToggle open={showChart} controls={chartId} onClick={() => setShowChart(!showChart)} />
+          <AddRecordButton onClick={() => setModal('new')}>{t('newLoad')}</AddRecordButton>
         </div>
       </PageHeading>
       <section className="panel section-panel">
