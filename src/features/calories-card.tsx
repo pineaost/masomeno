@@ -103,7 +103,7 @@ export function CaloriesCard({ consumed, goal, state = 'ready', live = false, lo
         <p className="section-copy">{food('goalHint')}</p>
       </RecordDialog>}
     </section>
-    {showChart && day && <CalorieHistoryChart id={chartId} locale={locale}
+    {showChart && day && <CalorieHistoryChart id={chartId} locale={locale} selectedDay={day.date}
       revision={`${day.today}:${day.date}:${consumed}:${goal}`} />}
   </>;
 }

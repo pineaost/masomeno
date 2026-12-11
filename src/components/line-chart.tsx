@@ -7,6 +7,7 @@ export function LineChart({
   compact = false,
   scale,
   targets,
+  highlightedDay,
   selection,
 }: {
   data: ChartPoint[];
@@ -14,6 +15,7 @@ export function LineChart({
   compact?: boolean;
   scale: ReturnType<typeof chartScale>;
   targets?: ChartSpan[];
+  highlightedDay?: string;
   selection?: { index: number; select: (index: number) => void };
 }) {
   const fillId = useId();
@@ -30,6 +32,7 @@ export function LineChart({
   const xForDay = (day: string) => duration ? inset + (Date.parse(day) - start) / duration * (width - 2 * inset) : width / 2;
   const points = data.map(({ day, value }, index) => {
     return {
+      day,
       x: !duration && !selection && data.length > 1 ? inset + index / (data.length - 1) * (width - 2 * inset) : xForDay(day),
       y: yForValue(value),
     };
@@ -99,8 +102,8 @@ export function LineChart({
   // Keep markers circular at every width while the SVG stretches to fit its column.
   return targets && !compact ? <div className="calorie-plot">
     {plot}
-    {points.map(({ x, y }, index) => <span key={index} aria-hidden
-      className={selection?.index === index ? 'calorie-point calorie-point-active' : 'calorie-point'}
+    {points.map(({ day, x, y }) => <span key={day} aria-hidden
+      className={day === highlightedDay ? 'calorie-point calorie-point-selected' : 'calorie-point'}
       style={{ left: `${x / width * 100}%`, top: `${y / height * 100}%` }} />)}
   </div> : plot;
 }

@@ -149,7 +149,8 @@ export function RecordChart({ data, label, date, number, empty, weightUnit, inte
   weightUnit?: WeightUnit;
   interactive?: boolean;
   comparison?: {
-    targets: ChartSpan[]; goalAt: (day: string) => number | null; today: string; consumption: string; goal: string; partial: string;
+    targets: ChartSpan[]; goalAt: (day: string) => number | null; selectedDay: string; today: string;
+    consumption: string; goal: string; partial: string;
   };
 }) {
   const t = useTranslations('tracking');
@@ -180,7 +181,7 @@ export function RecordChart({ data, label, date, number, empty, weightUnit, inte
         <div className="chart-axis" aria-hidden>
           {scale.ticks.map((value) => <span key={value}>{number(value)}</span>)}
         </div>
-        <LineChart data={data} label={label} scale={scale} targets={targets}
+        <LineChart data={data} label={label} scale={scale} targets={targets} highlightedDay={comparison?.selectedDay}
           selection={interactive && point ? { index, select: setActive } : undefined} />
         <span className="record-date">{date(first)}</span>
         {first !== last && <span className="record-date record-date-end">{date(last)}</span>}

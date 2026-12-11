@@ -8,7 +8,9 @@ import { goalSpans } from '@/lib/calorie-history';
 import { calendarDate, chartPeriodStart } from '@/lib/dates';
 import { fetchCalorieHistory } from './food-actions';
 
-export function CalorieHistoryChart({ id, locale, revision }: { id: string; locale: Locale; revision: string }) {
+export function CalorieHistoryChart({ id, locale, selectedDay, revision }: {
+  id: string; locale: Locale; selectedDay: string; revision: string;
+}) {
   const t = useTranslations('calories');
   const tracking = useTranslations('tracking');
   const food = useTranslations('nutrition');
@@ -40,6 +42,7 @@ export function CalorieHistoryChart({ id, locale, revision }: { id: string; loca
       comparison={{
         targets: goalSpans(history.goals, history.today, start || null),
         goalAt: (day) => history.goals.findLast(({ effective_on }) => effective_on <= day)?.kcal ?? null,
+        selectedDay,
         today: history.today, consumption: t('historyConsumption'), goal: t('historyGoal'), partial: t('partialDay'),
       }} />
       : <p className="empty-state" role="status">{history === undefined ? tracking('loading') : food('unavailable')}</p>}
